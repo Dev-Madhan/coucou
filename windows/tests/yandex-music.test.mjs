@@ -14,6 +14,8 @@ import {
 import { SPOTIFY_ID, desktopDances } from "../src/core/spotify.ts";
 import { registerYandexMusicHandlers } from "../src/island/yandex-music.ts";
 import { buildYandexMusicCard, buildYandexMusicPill } from "../src/views/yandex-music.ts";
+import { brandLogoBadge } from "../src/settings/integration-logos.ts";
+import { searchSettings } from "../src/hub/search.ts";
 import { DEFAULT_SETTINGS, State } from "../src/core/state.ts";
 import { lookup, setLanguage } from "../src/i18n/i18n.ts";
 
@@ -219,4 +221,16 @@ test("the pill shows play/pause and next on hover, only with a track", () => {
   assert.equal(YandexMusic.state.playing, false);
   pill.el.fire("mouseleave");
   assert.ok(!pill.el.classList.contains("controls"));
+});
+
+test("Settings Integrations renders dedicated Yandex Music brand mark and Hub search finds it", () => {
+  const badge = brandLogoBadge(YANDEX_MUSIC_ID, YANDEX_MUSIC_YELLOW);
+  const svgEl = badge.querySelector("svg");
+  assert.ok(svgEl, "expected vector SVG inside brandLogoBadge");
+  assert.ok(svgEl.getAttribute("class")?.includes("integration-brand-svg"));
+  const fills = svgEl.querySelectorAll("path").map((p) => p.getAttribute("fill"));
+  assert.ok(fills.includes("#FFEE00"), "expected Yandex Music brand yellow disc fill");
+
+  const hits = searchSettings("Yandex Music", (page) => page);
+  assert.ok(hits.some((h) => h.id === "integrations.all" && h.page === "integrations"));
 });

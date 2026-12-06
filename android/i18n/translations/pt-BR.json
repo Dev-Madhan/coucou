@@ -666,7 +666,9 @@
     "wardrobe_sync_local": "Escolha personalizada neste celular",
     "wardrobe_apply_computer": "Usar também no computador",
     "wardrobe_applied_computer": "Enviado para %1$s",
-    "about_version": "Versão %1$s"
+    "about_version": "Versão %1$s",
+    "home_new_session": "Nova sessão",
+    "home_other_agents": "Sessões ativas"
   },
   "plurals": {
     "widget_n_waiting": {

@@ -666,7 +666,9 @@
     "wardrobe_sync_local": "اختيار مخصص لهذا الهاتف",
     "wardrobe_apply_computer": "تطبيق على الحاسوب أيضاً",
     "wardrobe_applied_computer": "تم الإرسال إلى %1$s",
-    "about_version": "الإصدار %1$s"
+    "about_version": "الإصدار %1$s",
+    "home_new_session": "جلسة جديدة",
+    "home_other_agents": "الجلسات النشطة"
   },
   "plurals": {
     "widget_n_waiting": {

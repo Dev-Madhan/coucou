@@ -668,6 +668,8 @@
     <string name="wardrobe_apply_computer">ใช้บนคอมพิวเตอร์ด้วย</string>
     <string name="wardrobe_applied_computer">ส่งไปยัง %1$s แล้ว</string>
     <string name="about_version">เวอร์ชัน %1$s</string>
+    <string name="home_new_session">เซสชันใหม่</string>
+    <string name="home_other_agents">เซสชันที่ใช้งานอยู่</string>
     <plurals name="widget_n_waiting">
         <item quantity="other">รออยู่ %1$d รายการ</item>
     </plurals>

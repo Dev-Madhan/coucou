@@ -668,6 +668,8 @@
     <string name="wardrobe_apply_computer">Auch am Computer nutzen</string>
     <string name="wardrobe_applied_computer">An %1$s gesendet</string>
     <string name="about_version">App-Version %1$s</string>
+    <string name="home_new_session">Neue Sitzung</string>
+    <string name="home_other_agents">Aktive Sitzungen</string>
     <plurals name="widget_n_waiting">
         <item quantity="one">%1$d wartet</item>
         <item quantity="other">%1$d warten</item>

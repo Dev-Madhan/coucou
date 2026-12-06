@@ -1584,6 +1584,7 @@ class AppModel(private val context: Context) : LinkListener {
 
     override fun onDropDone(transferId: String, sha256: String) {
         coudropManager.onDone(transferId, sha256)
+    }
 
     override fun onVoiceProviders(
         active: String,

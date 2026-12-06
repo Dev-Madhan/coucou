@@ -666,7 +666,9 @@
     "wardrobe_sync_local": "此手机的独立选择",
     "wardrobe_apply_computer": "同时应用到电脑",
     "wardrobe_applied_computer": "已发送到 %1$s",
-    "about_version": "版本 %1$s"
+    "about_version": "版本 %1$s",
+    "home_new_session": "新建会话",
+    "home_other_agents": "运行中的会话"
   },
   "plurals": {
     "widget_n_waiting": {

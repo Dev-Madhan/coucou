@@ -668,6 +668,8 @@
     <string name="wardrobe_apply_computer">パソコンにも反映する</string>
     <string name="wardrobe_applied_computer">%1$s に送信しました</string>
     <string name="about_version">バージョン %1$s</string>
+    <string name="home_new_session">新しいセッション</string>
+    <string name="home_other_agents">アクティブなセッション</string>
     <plurals name="widget_n_waiting">
         <item quantity="other">%1$d 件が待機中</item>
     </plurals>

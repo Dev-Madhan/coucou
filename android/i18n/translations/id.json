@@ -666,7 +666,9 @@
     "wardrobe_sync_local": "Pilihan khusus ponsel ini",
     "wardrobe_apply_computer": "Gunakan di komputer juga",
     "wardrobe_applied_computer": "Terkirim ke %1$s",
-    "about_version": "Versi %1$s"
+    "about_version": "Versi %1$s",
+    "home_new_session": "Sesi baru",
+    "home_other_agents": "Sesi aktif"
   },
   "plurals": {
     "widget_n_waiting": {

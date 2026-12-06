@@ -666,7 +666,9 @@
     "wardrobe_sync_local": "此手機的自訂選擇",
     "wardrobe_apply_computer": "同時套用到電腦",
     "wardrobe_applied_computer": "已傳送至 %1$s",
-    "about_version": "版本 %1$s"
+    "about_version": "版本 %1$s",
+    "home_new_session": "新增工作階段",
+    "home_other_agents": "作用中工作階段"
   },
   "plurals": {
     "widget_n_waiting": {

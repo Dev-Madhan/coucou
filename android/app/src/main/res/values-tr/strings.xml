@@ -668,6 +668,8 @@
     <string name="wardrobe_apply_computer">Bilgisayarda da kullan</string>
     <string name="wardrobe_applied_computer">%1$s cihazına gönderildi</string>
     <string name="about_version">Sürüm %1$s</string>
+    <string name="home_new_session">Yeni oturum</string>
+    <string name="home_other_agents">Etkin oturumlar</string>
     <plurals name="widget_n_waiting">
         <item quantity="one">%1$d öğe bekliyor</item>
         <item quantity="other">%1$d öğe bekliyor</item>

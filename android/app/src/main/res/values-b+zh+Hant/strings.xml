@@ -668,6 +668,8 @@
     <string name="wardrobe_apply_computer">同時套用到電腦</string>
     <string name="wardrobe_applied_computer">已傳送至 %1$s</string>
     <string name="about_version">版本 %1$s</string>
+    <string name="home_new_session">新增工作階段</string>
+    <string name="home_other_agents">作用中工作階段</string>
     <plurals name="widget_n_waiting">
         <item quantity="other">%1$d 項等待中</item>
     </plurals>

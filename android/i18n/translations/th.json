@@ -666,7 +666,9 @@
     "wardrobe_sync_local": "เลือกใช้เฉพาะมือถือเครื่องนี้",
     "wardrobe_apply_computer": "ใช้บนคอมพิวเตอร์ด้วย",
     "wardrobe_applied_computer": "ส่งไปยัง %1$s แล้ว",
-    "about_version": "เวอร์ชัน %1$s"
+    "about_version": "เวอร์ชัน %1$s",
+    "home_new_session": "เซสชันใหม่",
+    "home_other_agents": "เซสชันที่ใช้งานอยู่"
   },
   "plurals": {
     "widget_n_waiting": {

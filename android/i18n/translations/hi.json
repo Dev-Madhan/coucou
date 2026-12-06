@@ -666,7 +666,9 @@
     "wardrobe_sync_local": "इस फ़ोन की पसंद",
     "wardrobe_apply_computer": "कंप्यूटर पर भी लगाएँ",
     "wardrobe_applied_computer": "%1$s को भेजा गया",
-    "about_version": "संस्करण %1$s"
+    "about_version": "संस्करण %1$s",
+    "home_new_session": "नया सत्र",
+    "home_other_agents": "सक्रिय सत्र"
   },
   "plurals": {
     "widget_n_waiting": {

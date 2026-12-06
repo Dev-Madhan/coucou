@@ -673,6 +673,8 @@ internal object TextIds {
         "wardrobe_apply_computer" to R.string.wardrobe_apply_computer,
         "wardrobe_applied_computer" to R.string.wardrobe_applied_computer,
         "about_version" to R.string.about_version,
+        "home_new_session" to R.string.home_new_session,
+        "home_other_agents" to R.string.home_other_agents,
     )
 
     val plurals: Map<String, Int> = mapOf(

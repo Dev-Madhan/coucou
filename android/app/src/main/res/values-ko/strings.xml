@@ -668,6 +668,8 @@
     <string name="wardrobe_apply_computer">컴퓨터에도 적용</string>
     <string name="wardrobe_applied_computer">%1$s에 보냄</string>
     <string name="about_version">버전 %1$s</string>
+    <string name="home_new_session">새 세션</string>
+    <string name="home_other_agents">활성 세션</string>
     <plurals name="widget_n_waiting">
         <item quantity="other">%1$d개 대기 중</item>
     </plurals>

@@ -666,7 +666,9 @@
     "wardrobe_sync_local": "এই ফোনের পছন্দ",
     "wardrobe_apply_computer": "কম্পিউটারেও ব্যবহার করুন",
     "wardrobe_applied_computer": "%1$s-এ পাঠানো হয়েছে",
-    "about_version": "সংস্করণ %1$s"
+    "about_version": "সংস্করণ %1$s",
+    "home_new_session": "নতুন সেশন",
+    "home_other_agents": "সক্রিয় সেশন"
   },
   "plurals": {
     "widget_n_waiting": {

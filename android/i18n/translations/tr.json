@@ -666,7 +666,9 @@
     "wardrobe_sync_local": "Bu telefona özel seçim",
     "wardrobe_apply_computer": "Bilgisayarda da kullan",
     "wardrobe_applied_computer": "%1$s cihazına gönderildi",
-    "about_version": "Sürüm %1$s"
+    "about_version": "Sürüm %1$s",
+    "home_new_session": "Yeni oturum",
+    "home_other_agents": "Etkin oturumlar"
   },
   "plurals": {
     "widget_n_waiting": {

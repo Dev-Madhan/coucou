@@ -668,6 +668,8 @@
     <string name="wardrobe_apply_computer">কম্পিউটারেও ব্যবহার করুন</string>
     <string name="wardrobe_applied_computer">%1$s-এ পাঠানো হয়েছে</string>
     <string name="about_version">সংস্করণ %1$s</string>
+    <string name="home_new_session">নতুন সেশন</string>
+    <string name="home_other_agents">সক্রিয় সেশন</string>
     <plurals name="widget_n_waiting">
         <item quantity="one">%1$d টি অপেক্ষায়</item>
         <item quantity="other">%1$d টি অপেক্ষায়</item>

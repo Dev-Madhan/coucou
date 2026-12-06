@@ -667,7 +667,9 @@
     "wardrobe_sync_local": "Custom choice on this phone",
     "wardrobe_apply_computer": "Use on computer too",
     "wardrobe_applied_computer": "Sent to %1$s",
-    "about_version": "Version %1$s"
+    "about_version": "Version %1$s",
+    "home_new_session": "New session",
+    "home_other_agents": "Active sessions"
   },
   "plurals": {
     "widget_n_waiting": {

@@ -668,6 +668,8 @@
     <string name="wardrobe_apply_computer">Gunakan di komputer juga</string>
     <string name="wardrobe_applied_computer">Terkirim ke %1$s</string>
     <string name="about_version">Versi %1$s</string>
+    <string name="home_new_session">Sesi baru</string>
+    <string name="home_other_agents">Sesi aktif</string>
     <plurals name="widget_n_waiting">
         <item quantity="other">%1$d menunggu</item>
     </plurals>

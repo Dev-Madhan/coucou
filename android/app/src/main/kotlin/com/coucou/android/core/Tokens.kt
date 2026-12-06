@@ -42,7 +42,7 @@ data class Tokens(
     val heroLine: Long = 0x0FFFFFFF, val heroFill: Long = 0x12FFFFFF,
     /** The colours of an added and a removed line of a file change, readable on [sheet]. */
     val diffAdded: Long = 0xFF34D399, val diffRemoved: Long = 0xFFFF8D97,
-    /** Accent and warning tints used by interactive transfer and voice UI. */
+    /** Primary interactive tint and warning tint used across transfer, voice, and room UI. */
     val accent: Long = 0xFF0A84FF, val onAccent: Long = 0xFFFFFFFF, val warning: Long = 0xFFFF9F0A,
 ) {
     companion object {
@@ -65,6 +65,7 @@ data class Tokens(
             heroPrimary = 0xFF14161A, heroOnPrimary = 0xFFF5F6F8, heroButton = 0xFFE4E6EA,
             heroLine = 0xFFD8DBE0, heroFill = 0x14000000,
             diffAdded = 0xFF0B7A55, diffRemoved = 0xFFB3261E,
+            accent = 0xFF007AFF, onAccent = 0xFFFFFFFF, warning = 0xFFB45309,
         )
     }
 }

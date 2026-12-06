@@ -66,6 +66,16 @@ data class UserSettings(
     val voiceAudioBackend: VoiceAudioBackend = VoiceAudioBackend.LIVE_STT,
     /** Desktop execution autonomy mode: ask (read-only), action, or autonomous. */
     val voiceExecutionMode: VoiceExecutionMode = VoiceExecutionMode.ACTION,
+    /** Mochi's room (Settings > Mochi's room): off by default; when off draws nothing. */
+    val roomEnabled: Boolean = false,
+    /** Mochi goes to the door when an agent asks something and shows the request card under the room. */
+    val roomDoor: Boolean = true,
+    /** Window shows CI/deploy weather (sun, cloudy, rain, storm). */
+    val roomWeather: Boolean = true,
+    /** Room dims from 8 pm to 7 am with stars/moon and warm lamp light. */
+    val roomDayNight: Boolean = true,
+    /** Room wall tools hidden by user (`stripe`, `github`, `vercel`, `n8n`, `calcom`). */
+    val roomHiddenTools: Set<String> = emptySet(),
 ) {
     companion object {
         private const val SOUND = "sound_on"
@@ -90,6 +100,11 @@ data class UserSettings(
         private const val VOICE_SILENCE_MS = "voice_silence_ms"
         private const val VOICE_AUDIO_BACKEND = "voice_audio_backend"
         private const val VOICE_EXEC_MODE = "voice_exec_mode"
+        private const val ROOM_ENABLED = "room_enabled"
+        private const val ROOM_DOOR = "room_door"
+        private const val ROOM_WEATHER = "room_weather"
+        private const val ROOM_DAY_NIGHT = "room_day_night"
+        private const val ROOM_HIDDEN_TOOLS = "room_hidden_tools"
 
         fun load(store: KeyValueStore): UserSettings {
             val d = UserSettings()
@@ -118,6 +133,12 @@ data class UserSettings(
                 voiceSilenceTimeoutMs = AutoSilenceTimeout.parse(store.getInt(VOICE_SILENCE_MS, d.voiceSilenceTimeoutMs.toInt()).toLong()).ms,
                 voiceAudioBackend = VoiceAudioBackend.parse(store.getString(VOICE_AUDIO_BACKEND, d.voiceAudioBackend.key)),
                 voiceExecutionMode = VoiceExecutionMode.parse(store.getString(VOICE_EXEC_MODE, d.voiceExecutionMode.id)),
+                roomEnabled = store.getBoolean(ROOM_ENABLED, d.roomEnabled),
+                roomDoor = store.getBoolean(ROOM_DOOR, d.roomDoor),
+                roomWeather = store.getBoolean(ROOM_WEATHER, d.roomWeather),
+                roomDayNight = store.getBoolean(ROOM_DAY_NIGHT, d.roomDayNight),
+                roomHiddenTools = store.getString(ROOM_HIDDEN_TOOLS, "")
+                    .split(',').map { it.trim() }.filter { it.isNotEmpty() }.toSet(),
             )
         }
 
@@ -144,6 +165,11 @@ data class UserSettings(
             store.put(VOICE_SILENCE_MS, s.voiceSilenceTimeoutMs.toInt())
             store.put(VOICE_AUDIO_BACKEND, s.voiceAudioBackend.key)
             store.put(VOICE_EXEC_MODE, s.voiceExecutionMode.id)
+            store.put(ROOM_ENABLED, s.roomEnabled)
+            store.put(ROOM_DOOR, s.roomDoor)
+            store.put(ROOM_WEATHER, s.roomWeather)
+            store.put(ROOM_DAY_NIGHT, s.roomDayNight)
+            store.put(ROOM_HIDDEN_TOOLS, s.roomHiddenTools.sorted().joinToString(","))
         }
     }
 }

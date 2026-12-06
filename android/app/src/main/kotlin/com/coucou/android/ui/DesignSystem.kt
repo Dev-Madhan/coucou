@@ -75,10 +75,10 @@ fun reducedMotion(): Boolean {
 fun TypeStep.style(color: Color = Color.Unspecified) =
     TextStyle(fontSize = sizeSp.sp, lineHeight = lineSp.sp, fontWeight = FontWeight(weight), color = color)
 
-/** Tabular numerals helper for live transfer counters and durations. */
+/** Tabular numerals helper for live timers and counters. */
 fun TextStyle.tnum(): TextStyle = copy(fontFeatureSettings = "tnum")
 
-/** Top header bar used by new CouDrop root and detail screens. */
+/** Top header bar used by Voice Activity screen. */
 @Composable
 fun CoucouTopBar(
     title: String,
@@ -133,6 +133,32 @@ fun CoucouTopBar(
     }
 }
 
+/** Circular 48 dp icon button used in top bars and Voice sheets. */
+@Composable
+fun HeaderIconButton(
+    icon: IconKind,
+    description: String,
+    onClick: () -> Unit,
+    tint: Color = tokens().text.c(),
+    containerColor: Color = tokens().panel.c(),
+    enabled: Boolean = true,
+) {
+    val t = tokens()
+    Box(
+        Modifier
+            .alpha(if (enabled) 1f else 0.4f)
+            .size(Spacing.MIN_TOUCH.dp)
+            .clip(CircleShape)
+            .background(containerColor)
+            .border(0.8.dp, t.line.c(), CircleShape)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = description },
+        contentAlignment = Alignment.Center,
+    ) {
+        CoucouIcon(icon, tint = tint, size = 20.dp)
+    }
+}
+
 /**
  * The island panel: `panel` colour, a thin border, radius 20. With [wash], a soft glow of that colour
  * rises from the bottom edge (the PC's `.wash`). No shadow: depth comes from the border and the glow.
@@ -171,7 +197,7 @@ fun HeroPanel(modifier: Modifier = Modifier, wash: Color? = null, content: @Comp
     )
 }
 
-enum class PillKind { PRIMARY, SECONDARY, DANGER }
+enum class PillKind { PRIMARY, SECONDARY, DANGER, ACCENT }
 
 /**
  * The PC's buttons: one white (dark theme) pill for the main action, grey pills for the rest, and a
@@ -186,11 +212,13 @@ fun PillButton(
     val t = tokens()
     // [onDark]: on a hero surface (the hero panel, a sheet, the island): the tokens in force there, dark on the island whatever the theme.
     val bg = when {
+        kind == PillKind.ACCENT -> t.accent
         onDark -> if (kind == PillKind.PRIMARY) t.heroPrimary else t.heroButton
         kind == PillKind.PRIMARY -> t.primaryButton
         else -> t.secondaryButton
     }
     val fg = when {
+        kind == PillKind.ACCENT -> t.onAccent
         kind == PillKind.DANGER -> t.danger
         onDark -> if (kind == PillKind.PRIMARY) t.heroOnPrimary else t.heroText
         kind == PillKind.PRIMARY -> t.onPrimaryButton

@@ -145,7 +145,7 @@ class SpokenAlertsTest {
         val gradle = File("build.gradle.kts").readText()
         assertFalse("no speech library", Regex("""implementation\([^)]*(tts|speech)""", RegexOption.IGNORE_CASE).containsMatchIn(gradle))
         val manifest = File("src/main/AndroidManifest.xml").readText()
-        assertFalse("no microphone: this is not dictation", manifest.contains("RECORD_AUDIO"))
+        assertFalse("SpokenAlerts never touches mic permissions", src.contains("RECORD_AUDIO") || src.contains("AudioRecord") || src.contains("MediaRecorder"))
         assertTrue("the engine can be found on Android 11 and later", manifest.contains("android.intent.action.TTS_SERVICE"))
     }
 

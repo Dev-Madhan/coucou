@@ -39,6 +39,7 @@ import com.coucou.android.mochi.MochiConst
 
 private fun Tab.icon() = when (this) {
     Tab.HOME -> IconKind.HOME
+    Tab.ACTIVITY -> IconKind.ACTIVITY
     Tab.CHAT -> IconKind.CHAT
     Tab.COUDROP -> IconKind.COUDROP
     Tab.SETTINGS -> IconKind.SLIDERS
@@ -46,13 +47,14 @@ private fun Tab.icon() = when (this) {
 
 private fun Tab.label() = when (this) {
     Tab.HOME -> R.string.tab_home
+    Tab.ACTIVITY -> R.string.tab_activity
     Tab.CHAT -> R.string.tab_chat
     Tab.COUDROP -> R.string.tab_coudrop
     Tab.SETTINGS -> R.string.tab_settings
 }
 
 /**
- * The floating bar: a black pill with Home, Chat (only when offered), CouDrop and Settings. Labels are always
+ * The floating bar: a black pill with Home, Activity, CouDrop and Settings. Labels are always
  * shown; the open tab has a lighter pill behind it. [alert] puts the approval colour's dot on Home when
  * a request is waiting. Every item is at least 48 dp high and announces itself as a tab.
  */

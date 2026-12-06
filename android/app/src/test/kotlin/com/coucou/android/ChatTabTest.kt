@@ -55,7 +55,7 @@ class ChatTabTest {
 }
 
 class BarFitTest {
-    private val labels = listOf("Home", "Chat", "CouDrop", "Settings")
+    private val labels = listOf("Home", "Activity", "CouDrop", "Settings")
 
     @Test fun fourLabelsFitOnTheAverageAndOnTheNarrowestPhoneAtLargeFonts() {
         for (width in listOf(360, 392, 411, 432)) for (scale in listOf(1.0, 1.15, 1.3)) {

@@ -667,6 +667,7 @@
     <string name="wardrobe_sync_local">Bu telefona özel seçim</string>
     <string name="wardrobe_apply_computer">Bilgisayarda da kullan</string>
     <string name="wardrobe_applied_computer">%1$s cihazına gönderildi</string>
+    <string name="about_version">Sürüm %1$s</string>
     <plurals name="widget_n_waiting">
         <item quantity="one">%1$d öğe bekliyor</item>
         <item quantity="other">%1$d öğe bekliyor</item>

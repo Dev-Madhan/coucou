@@ -665,7 +665,8 @@
     "wardrobe_sync_offline": "Bilgisayar çevrimdışı · %1$s",
     "wardrobe_sync_local": "Bu telefona özel seçim",
     "wardrobe_apply_computer": "Bilgisayarda da kullan",
-    "wardrobe_applied_computer": "%1$s cihazına gönderildi"
+    "wardrobe_applied_computer": "%1$s cihazına gönderildi",
+    "about_version": "Sürüm %1$s"
   },
   "plurals": {
     "widget_n_waiting": {

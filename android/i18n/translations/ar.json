@@ -665,7 +665,8 @@
     "wardrobe_sync_offline": "الحاسوب غير متصل · %1$s",
     "wardrobe_sync_local": "اختيار مخصص لهذا الهاتف",
     "wardrobe_apply_computer": "تطبيق على الحاسوب أيضاً",
-    "wardrobe_applied_computer": "تم الإرسال إلى %1$s"
+    "wardrobe_applied_computer": "تم الإرسال إلى %1$s",
+    "about_version": "الإصدار %1$s"
   },
   "plurals": {
     "widget_n_waiting": {

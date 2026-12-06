@@ -31,7 +31,7 @@ object ChatTab {
  */
 object BarFit {
     const val BAR_SIDE_MARGIN_DP = 8
-    const val BAR_PADDING_DP = 2
+    const val BAR_PADDING_DP = 0
     const val ITEM_GAP_DP = 2
     const val ITEM_SIDE_PADDING_DP = 4
     const val LABEL_SP = 11

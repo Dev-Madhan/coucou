@@ -15,8 +15,8 @@ sealed interface IconShape {
 }
 
 enum class IconKind {
-    HOME, ACTIVITY, CHAT, COUDROP, SLIDERS, BACK, SEND, LOCK, SCAN, CHEVRON, CHECK, CLOSE,
-    FOLDER, PHOTO, MIC, STOP, PAUSE, PLAY, COPY, SPEAKER, PLUS, SEARCH, TRASH,
+    HOME, ACTIVITY, COUDROP, CHAT, SLIDERS, BACK, SEND, LOCK, SCAN, CHEVRON, CHECK, CLOSE,
+    MIC, STOP, PAUSE, PLAY, COPY, SPEAKER, FOLDER, PHOTO, PLUS, SEARCH, TRASH,
 }
 
 object IconSpec {
@@ -30,12 +30,7 @@ object IconSpec {
 
     fun shapes(kind: IconKind): List<IconShape> = when (kind) {
         IconKind.HOME -> listOf(poly(4.0, 11.5, 12.0, 5.0, 20.0, 11.5), poly(6.0, 10.5, 6.0, 19.0, 18.0, 19.0, 18.0, 10.5))
-        IconKind.ACTIVITY -> listOf(poly(3.5, 13.0, 7.0, 13.0, 9.5, 6.0, 13.5, 18.0, 16.0, 10.5, 18.0, 13.0, 20.5, 13.0))
         IconKind.CHAT -> listOf(IconShape.RoundRect(3.5, 5.5, 17.0, 12.0, 2.0), poly(11.0, 17.5, 7.0, 20.5, 7.0, 17.5))
-        IconKind.COUDROP -> listOf(
-            poly(12.0, 15.5, 12.0, 4.5), poly(7.5, 9.0, 12.0, 4.5, 16.5, 9.0),
-            poly(4.5, 14.5, 4.5, 18.5, 19.5, 18.5, 19.5, 14.5),
-        )
         // Three horizontal rails with two knobs: "adjust", never a sun or a gear.
         IconKind.SLIDERS -> listOf(
             poly(4.0, 7.0, 13.0, 7.0), poly(17.0, 7.0, 20.0, 7.0), poly(4.0, 17.0, 7.0, 17.0), poly(11.0, 17.0, 20.0, 17.0),
@@ -55,13 +50,11 @@ object IconSpec {
         IconKind.CHEVRON -> listOf(poly(9.5, 6.0, 15.5, 12.0, 9.5, 18.0))
         IconKind.CHECK -> listOf(poly(5.5, 12.5, 9.7, 16.7, 18.5, 7.5))
         IconKind.CLOSE -> listOf(poly(7.0, 7.0, 17.0, 17.0), poly(17.0, 7.0, 7.0, 17.0))
-        IconKind.FOLDER -> listOf(
-            poly(3.5, 6.5, 9.5, 6.5, 11.5, 8.5, 20.5, 8.5, 20.5, 18.5, 3.5, 18.5, 3.5, 6.5),
+        IconKind.ACTIVITY -> listOf(poly(3.5, 13.0, 7.0, 13.0, 9.5, 6.0, 13.5, 18.0, 16.0, 10.5, 18.0, 13.0, 20.5, 13.0))
+        IconKind.COUDROP -> listOf(
+            poly(12.0, 15.5, 12.0, 4.5), poly(7.5, 9.0, 12.0, 4.5, 16.5, 9.0),
+            poly(4.5, 14.5, 4.5, 18.5, 19.5, 18.5, 19.5, 14.5),
         )
-        IconKind.PHOTO -> listOf(
-            IconShape.RoundRect(4.0, 5.0, 16.0, 14.0, 2.5),
-            IconShape.Circle(9.0, 9.5, 1.4),
-            poly(4.5, 16.5, 9.5, 12.5, 13.0, 15.5, 15.5, 13.0, 19.5, 16.5),
         IconKind.MIC -> listOf(
             IconShape.RoundRect(9.2, 3.5, 5.6, 10.0, 2.8),
             IconShape.Arc(12.0, 11.5, 6.2, 0.0, 180.0),
@@ -83,6 +76,14 @@ object IconSpec {
             poly(4.5, 9.5, 8.0, 9.5, 12.5, 5.5, 12.5, 18.5, 8.0, 14.5, 4.5, 14.5, 4.5, 9.5),
             IconShape.Arc(14.5, 12.0, 3.0, -55.0, 110.0),
             IconShape.Arc(14.5, 12.0, 5.8, -55.0, 110.0),
+        )
+        IconKind.FOLDER -> listOf(
+            poly(3.5, 6.5, 9.5, 6.5, 11.5, 8.5, 20.5, 8.5, 20.5, 18.5, 3.5, 18.5, 3.5, 6.5),
+        )
+        IconKind.PHOTO -> listOf(
+            IconShape.RoundRect(4.0, 5.0, 16.0, 14.0, 2.5),
+            IconShape.Circle(9.0, 9.5, 1.4),
+            poly(4.5, 16.5, 9.5, 12.5, 13.0, 15.5, 15.5, 13.0, 19.5, 16.5),
         )
         IconKind.PLUS -> listOf(poly(12.0, 5.5, 12.0, 18.5), poly(5.5, 12.0, 18.5, 12.0))
         IconKind.SEARCH -> listOf(IconShape.Circle(10.5, 10.5, 5.8), poly(14.8, 14.8, 19.5, 19.5))

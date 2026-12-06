@@ -667,6 +667,7 @@
     <string name="wardrobe_sync_local">Custom choice on this phone</string>
     <string name="wardrobe_apply_computer">Use on computer too</string>
     <string name="wardrobe_applied_computer">Sent to %1$s</string>
+    <string name="about_version">Version %1$s</string>
     <plurals name="widget_n_waiting">
         <item quantity="one">%1$d waiting</item>
         <item quantity="other">%1$d waiting</item>

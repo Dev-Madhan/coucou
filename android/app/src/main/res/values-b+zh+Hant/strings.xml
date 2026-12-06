@@ -667,6 +667,7 @@
     <string name="wardrobe_sync_local">此手機的自訂選擇</string>
     <string name="wardrobe_apply_computer">同時套用到電腦</string>
     <string name="wardrobe_applied_computer">已傳送至 %1$s</string>
+    <string name="about_version">版本 %1$s</string>
     <plurals name="widget_n_waiting">
         <item quantity="other">%1$d 項等待中</item>
     </plurals>

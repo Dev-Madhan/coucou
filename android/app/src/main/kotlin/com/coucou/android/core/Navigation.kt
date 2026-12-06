@@ -1,16 +1,15 @@
 package com.coucou.android.core
 
-/** The four places the bottom bar leads to. */
+/** The four flagship destinations of Coucou Mobile's Apple-style bottom bar. */
 enum class Tab { HOME, ACTIVITY, COUDROP, SETTINGS }
 
-/** Every screen of the app. Tabs are the roots; the rest are one level down. */
-enum class Screen { HOME, ACTIVITY, CHAT, COUDROP, SETTINGS, ROOM, HISTORY, GALLERY, WARDROBE, DIAGNOSTICS, LICENCES, SESSION, SCAN }
+/** Every screen of the app. Tabs are roots; sub-pages push above them with Back chevron. */
+enum class Screen { HOME, ACTIVITY, COUDROP, SETTINGS, CHAT, HISTORY, SESSION, GALLERY, WARDROBE, ROOM, DIAGNOSTICS, LICENCES, SCAN }
 
 /**
- * Where the user is and where Back goes. Pure, so every rule is a unit test:
- * - the bar always has Home, Activity, CouDrop and Settings;
- * - the bar shows on the four tab roots, and hides on every page below them and while the keyboard is open;
- * - Back goes up one level; on Home it is the system's (leave the app).
+ * Navigation state machine. Pure, deterministic, and unit-tested:
+ * - Bottom bar presents Home, Activity, CouDrop, and Settings on all primary screens (hides when keyboard opens or inside sub-pages).
+ * - Back always ascends cleanly one level up, or exits from Home.
  */
 object Nav {
     fun tabs(): List<Tab> = listOf(Tab.HOME, Tab.ACTIVITY, Tab.COUDROP, Tab.SETTINGS)
@@ -18,19 +17,17 @@ object Nav {
     fun screenOf(tab: Tab): Screen = when (tab) {
         Tab.HOME -> Screen.HOME
         Tab.ACTIVITY -> Screen.ACTIVITY
-        Tab.CHAT -> Screen.CHAT
         Tab.COUDROP -> Screen.COUDROP
         Tab.SETTINGS -> Screen.SETTINGS
     }
 
-    /** The tab a screen belongs to, so the bar can highlight it; null for full-screen tasks. */
+    /** The tab a screen belongs to, so the bar highlights it cleanly. */
     fun tabOf(screen: Screen): Tab? = when (screen) {
         Screen.HOME -> Tab.HOME
-        Screen.ACTIVITY -> Tab.ACTIVITY
-        Screen.CHAT -> Tab.CHAT
+        Screen.ACTIVITY, Screen.HISTORY -> Tab.ACTIVITY
         Screen.COUDROP -> Tab.COUDROP
-        Screen.SETTINGS, Screen.ROOM, Screen.HISTORY, Screen.GALLERY, Screen.WARDROBE, Screen.DIAGNOSTICS, Screen.LICENCES -> Tab.SETTINGS
-        Screen.SESSION, Screen.SCAN -> null
+        Screen.SETTINGS, Screen.ROOM, Screen.GALLERY, Screen.WARDROBE, Screen.DIAGNOSTICS, Screen.LICENCES -> Tab.SETTINGS
+        Screen.CHAT, Screen.SESSION, Screen.SCAN -> null
     }
 
     fun barVisible(screen: Screen, keyboardOpen: Boolean): Boolean =
@@ -39,7 +36,8 @@ object Nav {
     /** One level up, or null when Back should leave the app. */
     fun back(screen: Screen): Screen? = when (screen) {
         Screen.HOME -> null
-        Screen.ACTIVITY, Screen.CHAT, Screen.COUDROP, Screen.SETTINGS, Screen.SESSION, Screen.SCAN -> Screen.HOME
-        Screen.ROOM, Screen.HISTORY, Screen.GALLERY, Screen.WARDROBE, Screen.DIAGNOSTICS, Screen.LICENCES -> Screen.SETTINGS
+        Screen.ACTIVITY, Screen.COUDROP, Screen.SETTINGS, Screen.CHAT, Screen.SESSION, Screen.SCAN -> Screen.HOME
+        Screen.HISTORY -> Screen.ACTIVITY
+        Screen.ROOM, Screen.GALLERY, Screen.WARDROBE, Screen.DIAGNOSTICS, Screen.LICENCES -> Screen.SETTINGS
     }
 }

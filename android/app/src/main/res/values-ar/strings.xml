@@ -667,6 +667,7 @@
     <string name="wardrobe_sync_local">اختيار مخصص لهذا الهاتف</string>
     <string name="wardrobe_apply_computer">تطبيق على الحاسوب أيضاً</string>
     <string name="wardrobe_applied_computer">تم الإرسال إلى %1$s</string>
+    <string name="about_version">الإصدار %1$s</string>
     <plurals name="widget_n_waiting">
         <item quantity="zero">%1$d بالانتظار</item>
         <item quantity="one">%1$d بالانتظار</item>

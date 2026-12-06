@@ -35,6 +35,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.coucou.android.R
 import com.coucou.android.core.Decision
 import com.coucou.android.core.HistoryDays
@@ -74,16 +75,13 @@ internal fun stateLabel(state: BotState): Int = when (state) {
 
 internal fun rgbColor(c: Rgb) = Color(c.r.toFloat(), c.g.toFloat(), c.b.toFloat())
 
-
-/** The colour of an agent's state (Louis's state colours), for dots and glows. */
+/** The colour of an agent's state (Louis's state colours), for dots and status indicators. */
 internal fun stateColor(state: BotState): Color =
     if (state == BotState.IDLE) StatusColors.online else MochiConst.STATES[state]?.color?.let(::rgbColor) ?: StatusColors.offline
 
 /**
- * The hero of Home: Louis's island grown to full width and hanging from the top edge of the screen. It
- * holds the agent that matters most, with its own Mochi in its own colour (the one you chose on the
- * computer), its name, one plain sentence, and at most two buttons. Black, with a soft
- * glow in the state's colour. No step counter: the computer cannot know how many steps are left.
+ * The hero of Home: clean Apple-grade elevated surface anchored to the top bar, zero neon gradient wash,
+ * displaying live computer connection, Mochi companion, focus agent state, and primary actions.
  */
 @Composable
 fun HeroCard(
@@ -94,62 +92,138 @@ fun HeroCard(
     /** The phone can answer this question here (the `answers` capability): the button says so. */
     canAnswer: Boolean = false,
 ) {
+    val t = tokens()
     val state = focus?.state ?: BotState.SLEEPING
-    val wash = MochiConst.STATES[state]?.color?.let(::rgbColor)
-    val dim = Color(tokens().heroTextDim)
-    val white = Color(tokens().heroText)
-    HeroPanel(wash = wash) {
+    val dim = Color(t.heroTextDim)
+    val primaryText = Color(t.heroText)
+
+    HeroPanel {
         Column(
-            Modifier.windowInsetsPadding(WindowInsets.statusBars).padding(start = Spacing.INSIDE.dp, end = Spacing.INSIDE.dp, top = 12.dp, bottom = 18.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            Modifier
+                .windowInsetsPadding(WindowInsets.statusBars)
+                .padding(start = Spacing.INSIDE.dp, end = Spacing.INSIDE.dp, top = 12.dp, bottom = 18.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 StateDot(linkDot)
-                Spacer(Modifier.width(8.dp))
                 Text(linkText, Modifier.weight(1f), style = TypeScale.LABEL.style(dim), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                if (running > 0) Text(stringResource(R.string.home_running, running), style = TypeScale.LABEL.style(dim), maxLines = 1)
+                if (running > 0) {
+                    Box(
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .background(Color(t.heroFill))
+                            .padding(horizontal = 10.dp, vertical = 4.dp),
+                    ) {
+                        Text(
+                            stringResource(R.string.home_running, running),
+                            style = TypeScale.LABEL.style(dim).copy(fontWeight = FontWeight.SemiBold).tnum(),
+                            maxLines = 1,
+                        )
+                    }
+                }
             }
+
             if (focus == null) {
-                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    MochiView(engine, Modifier.size(112.dp).then(touch))
-                    Text(stringResource(R.string.home_empty_title), style = TypeScale.TITLE.style(white))
-                    Text(stringResource(R.string.home_empty_hint), style = TypeScale.SECONDARY.style(dim), maxLines = 3)
+                Row(
+                    Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
+                    MochiView(engine, Modifier.size(84.dp).then(touch))
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(
+                            stringResource(R.string.home_empty_title),
+                            style = TypeScale.TITLE.style(primaryText).copy(letterSpacing = (-0.3).sp),
+                        )
+                        Text(
+                            stringResource(R.string.home_empty_hint),
+                            style = TypeScale.SECONDARY.style(dim),
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
             } else {
                 val pillName = Pills.byId(focus.pillId)?.name.orEmpty()
                 val name = focus.agent.ifBlank { pillName }.ifBlank { stringResource(R.string.app_name) }
+                val activityLine = HomeText.line(focus)
                 val spoken = SpokenLabels.agent(name, stringResource(stateLabel(state)), HomeText.line(focus))
+
                 Row(
-                    Modifier.semantics(mergeDescendants = true) { contentDescription = spoken },
-                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    Modifier
+                        .fillMaxWidth()
+                        .semantics(mergeDescendants = true) { contentDescription = spoken },
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
-                    MochiView(engine, Modifier.size(108.dp).then(touch))
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(name, style = TypeScale.TITLE.style(white), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        Text(
-                            if (pillName.isNotBlank() && pillName != name) pillName else stringResource(R.string.agent_kind),
-                            style = TypeScale.SECONDARY.style(dim), maxLines = 1, overflow = TextOverflow.Ellipsis,
-                        )
-                        Text(
-                            HomeText.line(focus) ?: stringResource(stateLabel(state)), Modifier.padding(top = 4.dp),
-                            style = TypeScale.HEADLINE.style(white), maxLines = 3, overflow = TextOverflow.Ellipsis,
-                        )
+                    Box(Modifier.size(88.dp), contentAlignment = Alignment.Center) {
+                        MochiView(engine, Modifier.size(88.dp).then(touch))
+                    }
+
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Text(
+                                name,
+                                style = TypeScale.TITLE.style(primaryText).copy(letterSpacing = (-0.3).sp),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f, fill = false),
+                            )
+                            if (pillName.isNotBlank() && pillName != name) {
+                                Chip(pillName)
+                            }
+                        }
+
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            StateDot(stateColor(state))
+                            Text(
+                                activityLine ?: stringResource(stateLabel(state)),
+                                style = TypeScale.BODY.style(dim).copy(fontWeight = FontWeight.Medium),
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
                     }
                 }
             }
+
             if (link != HomePanel.Link.NONE || onDetails != null || onQuestion != null) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     if (link != HomePanel.Link.NONE) {
                         PillButton(
-                            stringResource(if (link == HomePanel.Link.PAIR) R.string.link_pair else R.string.link_approval), onLink,
-                            kind = PillKind.PRIMARY, onDark = true,
+                            stringResource(if (link == HomePanel.Link.PAIR) R.string.link_pair else R.string.link_approval),
+                            onLink,
+                            kind = PillKind.PRIMARY,
+                            onDark = true,
                         )
                     }
-                    if (onQuestion != null) PillButton(stringResource(if (canAnswer) R.string.question_see_answer else R.string.question_see), onQuestion, kind = PillKind.PRIMARY, onDark = true)
+                    if (onQuestion != null) {
+                        PillButton(
+                            stringResource(if (canAnswer) R.string.question_see_answer else R.string.question_see),
+                            onQuestion,
+                            kind = PillKind.PRIMARY,
+                            onDark = true,
+                        )
+                    }
                     if (onDetails != null) {
                         PillButton(
-                            stringResource(R.string.session_details), onDetails, onDark = true,
-                            icon = { CoucouIcon(IconKind.CHEVRON, tint = white, size = 18.dp) },
+                            stringResource(R.string.session_details), onDetails,
+                            onDark = true,
+                            icon = { CoucouIcon(IconKind.CHEVRON, tint = primaryText, size = 16.dp) },
                         )
                     }
                 }
@@ -158,7 +232,10 @@ fun HeroCard(
     }
 }
 
-/** Remote Voice Control + Assistant Provider selector card shown on Home. */
+/**
+ * Primary Mobile -> Desktop AI command panel on Home: lets the user switch between Local AI, Claude,
+ * and Codex with live readiness state, trigger hands-free voice control, or jump to Chat / New session.
+ */
 @Composable
 fun VoiceCommandCard(
     activeProvider: String,
@@ -208,6 +285,7 @@ fun VoiceCommandCard(
                 }
             }
 
+            // Segmented provider bar: Local AI | Claude | Codex
             Row(
                 Modifier
                     .fillMaxWidth()
@@ -290,7 +368,7 @@ fun VoiceCommandCard(
                 }
                 val newSessionButton: @Composable (Modifier) -> Unit = { mod ->
                     PillButton(
-                        text = stringResource(R.string.launch_title),
+                        text = stringResource(R.string.home_new_session),
                         onClick = onNewSession ?: {},
                         modifier = mod,
                         kind = PillKind.SECONDARY,
@@ -322,35 +400,62 @@ fun VoiceCommandCard(
     }
 }
 
-/** The other agents, one full-width row each: its small Mochi in its colour, its name and one plain line. Tap to make it the main one. */
+/** Other active desktop agents in a clean iOS grouped panel. Tap any row to focus it. */
 @Composable
 fun AgentRows(others: List<SessionInfo>, engineFor: (SessionInfo) -> MochiEngine, onPick: (SessionInfo) -> Unit) {
     val t = tokens()
-    Panel {
-        others.forEachIndexed { i, s ->
-            if (i > 0) RowDivider()
-            val name = s.agent.ifBlank { Pills.byId(s.pillId)?.name.orEmpty() }
-            val state = stringResource(stateLabel(s.state))
-            val line = HomeText.line(s)
-            // The dot is only a colour: the state is said in words, with the line when it adds something.
-            val spoken = SpokenLabels.agent(name, state, line)
-            Row(
-                Modifier.fillMaxWidth().heightIn(min = 64.dp).clickable(role = Role.Button) { onPick(s) }
-                    .padding(horizontal = Spacing.INSIDE.dp, vertical = 12.dp).semantics(mergeDescendants = true) { contentDescription = spoken },
-                horizontalArrangement = Arrangement.spacedBy(Spacing.GAP.dp), verticalAlignment = Alignment.CenterVertically,
-            ) {
-                MochiView(engineFor(s), Modifier.size(40.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(name, style = TypeScale.BODY.style(t.text.c()).copy(fontWeight = FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(line ?: state, style = TypeScale.SECONDARY.style(t.textDim.c()), maxLines = 2, overflow = TextOverflow.Ellipsis)
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        SectionHeading(stringResource(R.string.home_other_agents))
+        Panel {
+            others.forEachIndexed { i, s ->
+                if (i > 0) RowDivider(startIndent = 64.dp)
+                val name = s.agent.ifBlank { Pills.byId(s.pillId)?.name.orEmpty() }
+                val state = stringResource(stateLabel(s.state))
+                val line = HomeText.line(s)
+                val spoken = SpokenLabels.agent(name, state, line)
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 60.dp)
+                        .clickable(role = Role.Button) { onPick(s) }
+                        .padding(horizontal = Spacing.INSIDE.dp, vertical = 10.dp)
+                        .semantics(mergeDescendants = true) { contentDescription = spoken },
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(Modifier.size(38.dp), contentAlignment = Alignment.Center) {
+                        MochiView(engineFor(s), Modifier.size(38.dp))
+                    }
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Text(
+                                name,
+                                style = TypeScale.BODY.style(t.text.c()).copy(fontWeight = FontWeight.Medium),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f, fill = false),
+                            )
+                            if (s.stepCount > 0) {
+                                Text(
+                                    "${s.stepIndex}/${s.stepCount}",
+                                    style = TypeScale.LABEL.style(t.textFaint.c()).tnum(),
+                                    maxLines = 1,
+                                )
+                            }
+                        }
+                        Text(line ?: state, style = TypeScale.SECONDARY.style(t.textDim.c()), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    }
+                    StateDot(stateColor(s.state))
                 }
-                StateDot(stateColor(s.state))
             }
         }
     }
 }
 
-/** The last few things you allowed or denied, in plain words, with "See all" to the full list. */
+/** Recent activity summary on Home. */
 @Composable
 fun RecentPanel(decisions: List<Decision>, onAll: () -> Unit) {
     if (decisions.isEmpty()) return
@@ -359,18 +464,25 @@ fun RecentPanel(decisions: List<Decision>, onAll: () -> Unit) {
     val timeFormat = androidx.compose.runtime.remember { DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT) }
     val dateFormat = androidx.compose.runtime.remember { DateTimeFormatter.ofLocalizedDate(FormatStyle.SHORT) }
     val now = System.currentTimeMillis()
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             SectionHeading(stringResource(R.string.recent_title), Modifier.weight(1f))
             Text(
                 stringResource(R.string.recent_all),
-                Modifier.heightIn(min = Spacing.MIN_TOUCH.dp).clickable(role = Role.Button, onClick = onAll).padding(horizontal = 4.dp, vertical = 12.dp),
-                style = TypeScale.LABEL.style(t.textDim.c()),
+                Modifier
+                    .heightIn(min = Spacing.MIN_TOUCH.dp)
+                    .clickable(role = Role.Button, onClick = onAll)
+                    .padding(horizontal = 8.dp, vertical = 14.dp),
+                style = TypeScale.LABEL.style(t.accent.c()).copy(fontWeight = FontWeight.SemiBold),
             )
         }
         Panel {
             decisions.take(2).forEachIndexed { i, d ->
-                if (i > 0) RowDivider()
+                if (i > 0) RowDivider(startIndent = 32.dp)
                 val (day, date) = HistoryDays.classify(d.atMs, now, zone)
                 val whenText = when (day) {
                     HistoryDays.Day.TODAY -> timeFormat.format(Instant.ofEpochMilli(d.atMs).atZone(zone).toLocalTime())
@@ -378,12 +490,27 @@ fun RecentPanel(decisions: List<Decision>, onAll: () -> Unit) {
                     HistoryDays.Day.OTHER -> dateFormat.format(date)
                 }
                 Row(
-                    Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(role = Role.Button, onClick = onAll).padding(horizontal = Spacing.INSIDE.dp, vertical = 12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.GAP.dp), verticalAlignment = Alignment.CenterVertically,
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 56.dp)
+                        .clickable(role = Role.Button, onClick = onAll)
+                        .padding(horizontal = Spacing.INSIDE.dp, vertical = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     StateDot(if (d.allowed) StatusColors.online else t.danger.c())
-                    Text(HomeText.recent(d.allowed, d.tool), Modifier.weight(1f), style = TypeScale.BODY.style(t.text.c()), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    Text(whenText, style = TypeScale.SECONDARY.style(t.textDim.c()), maxLines = 1)
+                    Text(
+                        HomeText.recent(d.allowed, d.tool),
+                        Modifier.weight(1f),
+                        style = TypeScale.BODY.style(t.text.c()).copy(fontWeight = FontWeight.Medium),
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        whenText,
+                        style = TypeScale.SECONDARY.style(t.textDim.c()).tnum(),
+                        maxLines = 1,
+                    )
                 }
             }
         }

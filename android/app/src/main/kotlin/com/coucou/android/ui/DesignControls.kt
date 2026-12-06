@@ -1,8 +1,8 @@
 package com.coucou.android.ui
 
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -60,19 +60,19 @@ import com.coucou.android.core.Spacing
 import com.coucou.android.core.TypeScale
 import kotlin.math.roundToInt
 
-private val TRACK_W = 52.dp
+private val TRACK_W = 50.dp
 private val TRACK_H = 30.dp
-private val KNOB = 22.dp
+private val KNOB = 24.dp
 
 /**
- * The on/off switch: a 52 x 30 pill with a white knob that springs across, green when on. The hit area
- * is 48 dp high. It is a real toggle for TalkBack (role Switch, with its state), unlike a plain box.
+ * Refined Apple-proportioned toggle switch: 50 x 30 track, crisp white floating thumb with hairline outline,
+ * snapping cleanly when Animations are off and preserving Role.Switch for TalkBack inside a 48 dp hit target.
  */
 @Composable
 fun CoucouSwitch(checked: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier, label: String? = null, enabled: Boolean = true) {
     val t = tokens()
     val reduced = reducedMotion()
-    val knobX by animateDpAsState(if (checked) 22.dp else 0.dp, if (reduced) snap() else spring(dampingRatio = 0.72f, stiffness = 400f), label = "knob")
+    val knobX by animateDpAsState(if (checked) 20.dp else 0.dp, if (reduced) snap() else spring(dampingRatio = 0.78f, stiffness = 460f), label = "knob")
     Box(
         modifier.alpha(if (enabled) 1f else 0.4f).sizeIn(minWidth = TRACK_W, minHeight = Spacing.MIN_TOUCH.dp)
             .toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onChange)
@@ -82,56 +82,21 @@ fun CoucouSwitch(checked: Boolean, onChange: (Boolean) -> Unit, modifier: Modifi
         Box(
             Modifier.size(TRACK_W, TRACK_H).clip(CircleShape)
                 .background(if (checked) t.online.c() else t.panel2.c())
-                .border(1.dp, if (checked) Color.Transparent else t.line.c(), CircleShape),
+                .border(0.8.dp, if (checked) Color.Transparent else t.line.c(), CircleShape),
         ) {
-            Box(Modifier.offset(x = 3.dp + knobX, y = 3.dp).size(KNOB).clip(CircleShape).background(if (checked || t.isDark) Color.White else Color(t.textDim)))
+            Box(
+                Modifier.offset(x = 3.dp + knobX, y = 3.dp).size(KNOB).clip(CircleShape)
+                    .background(Color.White)
+                    .border(0.5.dp, Color.Black.copy(alpha = 0.14f), CircleShape),
+            )
         }
     }
 }
 
 /**
- * The slider: a 4 dp rail, the part before the knob in the text colour, and a 22 dp white round knob.
- * Tap or drag; TalkBack can step it through its progress action. 48 dp high so it is easy to hit.
+ * Apple-style rounded text field replacing raw Material3 OutlinedTextField boxes across screens.
+ * Supports multi-line or single-line input, optional leading icon, and optional clear button.
  */
-@Composable
-fun CoucouSlider(
-    value: Float, onChange: (Float) -> Unit, modifier: Modifier = Modifier,
-    valueRange: ClosedFloatingPointRange<Float> = 0f..1f, enabled: Boolean = true, label: String = "",
-) {
-    val t = tokens()
-    val latest by rememberUpdatedState(onChange)
-    val density = LocalDensity.current
-    BoxWithConstraints(modifier.alpha(if (enabled) 1f else 0.4f).fillMaxWidth().height(Spacing.MIN_TOUCH.dp)) {
-        val widthPx = constraints.maxWidth.toFloat()
-        val knobPx = with(density) { KNOB.toPx() }
-        val usable = (widthPx - knobPx).coerceAtLeast(1f)
-        val span = valueRange.endInclusive - valueRange.start
-        val fraction = if (span <= 0f) 0f else ((value - valueRange.start) / span).coerceIn(0f, 1f)
-        fun fromX(x: Float): Float = valueRange.start + ((x - knobPx / 2f) / usable).coerceIn(0f, 1f) * span
-        Box(
-            Modifier.fillMaxSize()
-                .pointerInput(enabled, valueRange) { if (enabled) detectTapGestures { latest(fromX(it.x)) } }
-                .pointerInput(enabled, valueRange) { if (enabled) detectHorizontalDragGestures { change, _ -> latest(fromX(change.position.x)) } }
-                .semantics {
-                    contentDescription = label
-                    progressBarRangeInfo = ProgressBarRangeInfo(value.coerceIn(valueRange), valueRange)
-                    setProgress { target -> latest(target.coerceIn(valueRange)); true }
-                },
-        ) {
-            Box(Modifier.align(Alignment.CenterStart).fillMaxWidth().height(4.dp).clip(CircleShape).background(t.panel2.c()))
-            Box(
-                Modifier.align(Alignment.CenterStart).height(4.dp).clip(CircleShape).background(t.text.c())
-                    .width(with(density) { (knobPx / 2f + fraction * usable).toDp() }),
-            )
-            Box(
-                Modifier.align(Alignment.CenterStart).offset { IntOffset((fraction * usable).roundToInt(), 0) }
-                    .size(KNOB).clip(CircleShape).background(Color.White).border(1.dp, Color.Black.copy(alpha = 0.25f), CircleShape),
-            )
-        }
-    }
-}
-
-/** Input field used in Voice Control composer and Activity search. */
 @Composable
 fun CoucouTextField(
     value: String,
@@ -187,13 +152,55 @@ fun CoucouTextField(
         }
         if (clearable && value.isNotEmpty()) {
             Box(
-                Modifier.sizeIn(minWidth = 40.dp, minHeight = 40.dp).clip(CircleShape)
+                Modifier.size(Spacing.MIN_TOUCH.dp).clip(CircleShape)
                     .clickable(role = Role.Button) { onValueChange("") }
                     .semantics { contentDescription = closeDesc },
                 contentAlignment = Alignment.Center,
             ) {
                 CoucouIcon(IconKind.CLOSE, tint = iconColor, size = 16.dp)
             }
+        }
+    }
+}
+
+/**
+ * The slider: a 4 dp rail, the part before the knob in the text colour, and a 22 dp white round knob.
+ * Tap or drag; TalkBack can step it through its progress action. 48 dp high so it is easy to hit.
+ */
+@Composable
+fun CoucouSlider(
+    value: Float, onChange: (Float) -> Unit, modifier: Modifier = Modifier,
+    valueRange: ClosedFloatingPointRange<Float> = 0f..1f, enabled: Boolean = true, label: String = "",
+) {
+    val t = tokens()
+    val latest by rememberUpdatedState(onChange)
+    val density = LocalDensity.current
+    BoxWithConstraints(modifier.alpha(if (enabled) 1f else 0.4f).fillMaxWidth().height(Spacing.MIN_TOUCH.dp)) {
+        val widthPx = constraints.maxWidth.toFloat()
+        val knobPx = with(density) { KNOB.toPx() }
+        val usable = (widthPx - knobPx).coerceAtLeast(1f)
+        val span = valueRange.endInclusive - valueRange.start
+        val fraction = if (span <= 0f) 0f else ((value - valueRange.start) / span).coerceIn(0f, 1f)
+        fun fromX(x: Float): Float = valueRange.start + ((x - knobPx / 2f) / usable).coerceIn(0f, 1f) * span
+        Box(
+            Modifier.fillMaxSize()
+                .pointerInput(enabled, valueRange) { if (enabled) detectTapGestures { latest(fromX(it.x)) } }
+                .pointerInput(enabled, valueRange) { if (enabled) detectHorizontalDragGestures { change, _ -> latest(fromX(change.position.x)) } }
+                .semantics {
+                    contentDescription = label
+                    progressBarRangeInfo = ProgressBarRangeInfo(value.coerceIn(valueRange), valueRange)
+                    setProgress { target -> latest(target.coerceIn(valueRange)); true }
+                },
+        ) {
+            Box(Modifier.align(Alignment.CenterStart).fillMaxWidth().height(4.dp).clip(CircleShape).background(t.panel2.c()))
+            Box(
+                Modifier.align(Alignment.CenterStart).height(4.dp).clip(CircleShape).background(t.text.c())
+                    .width(with(density) { (knobPx / 2f + fraction * usable).toDp() }),
+            )
+            Box(
+                Modifier.align(Alignment.CenterStart).offset { IntOffset((fraction * usable).roundToInt(), 0) }
+                    .size(KNOB).clip(CircleShape).background(Color.White).border(1.dp, Color.Black.copy(alpha = 0.25f), CircleShape),
+            )
         }
     }
 }

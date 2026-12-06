@@ -667,6 +667,7 @@
     <string name="wardrobe_sync_local">Выбрано на телефоне</string>
     <string name="wardrobe_apply_computer">Применить и на компьютере</string>
     <string name="wardrobe_applied_computer">Отправлено на %1$s</string>
+    <string name="about_version">Версия %1$s</string>
     <plurals name="widget_n_waiting">
         <item quantity="one">%1$d ожидает</item>
         <item quantity="few">%1$d ожидают</item>

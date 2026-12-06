@@ -184,76 +184,89 @@ class MainActivity : ComponentActivity() {
                     bars.isAppearanceLightNavigationBars = lightPage
                 }
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                    val tabs = Nav.tabs()
+                    val settingsListState = rememberSaveable(saver = androidx.compose.foundation.lazy.LazyListState.Saver) {
+                        androidx.compose.foundation.lazy.LazyListState()
+                    }
+                    val keyboardOpen = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+                    val barVisible = Nav.barVisible(screen, keyboardOpen)
+                    BackHandler(enabled = Nav.back(screen) != null) { Nav.back(screen)?.let { screen = it } }
+                    LaunchedEffect(model.coudropOpenVersion) {
+                        if (model.takeCoudropOpen()) screen = Screen.COUDROP
+                    }
                     Box(Modifier.fillMaxSize().windowInsetsPadding(if (screen == Screen.HOME || screen == Screen.SCAN) WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom) else WindowInsets.safeDrawing)) {
-                        val tabs = Nav.tabs()
-                        val keyboardOpen = WindowInsets.ime.getBottom(LocalDensity.current) > 0
-                        val barVisible = Nav.barVisible(screen, keyboardOpen)
-                        BackHandler(enabled = Nav.back(screen) != null) { Nav.back(screen)?.let { screen = it } }
-                        LaunchedEffect(model.coudropOpenVersion) {
-                            if (model.takeCoudropOpen()) screen = Screen.COUDROP
-                        }
-                        // Chat keeps its message box above the bar; Home and Settings scroll under it (their own bottom padding).
-                        Box(Modifier.fillMaxSize().padding(bottom = if (barVisible && screen == Screen.CHAT) BarClearance else 0.dp)) {
-                        when (screen) {
-                            Screen.SCAN -> ScanScreen(
-                                onBack = { screen = Screen.HOME },
-                                // True if it was a pairing code: the camera is released and the user is asked to confirm.
-                                onText = { text -> model.requestPairing(text).also { if (it) screen = Screen.HOME } },
-                            )
-                            Screen.CHAT -> ChatScreen(model, onHome = { screen = Screen.HOME }, onSettings = { screen = Screen.SETTINGS })
-                            Screen.COUDROP -> com.coucou.android.ui.coudrop.CoudropScreen(model, onBack = null)
-                            Screen.ACTIVITY -> ActivityScreen(
-                                model,
-                                onOpenVoice = {
-                                    voiceOpen = true
-                                    model.refreshVoiceProviders()
-                                },
-                            )
-                            Screen.SESSION -> SessionScreen(model, detailPill.orEmpty(), onBack = { screen = Screen.HOME })
-                            Screen.GALLERY -> Gallery(onBack = { screen = Screen.SETTINGS })
-                            Screen.SETTINGS -> SettingsScreen(
-                                model, onHistory = { screen = Screen.HISTORY },
-                                onGallery = { screen = Screen.GALLERY }, onWardrobe = { screen = Screen.WARDROBE }, onOverlay = ::setOverlay,
-                                onDiagnostics = { screen = Screen.DIAGNOSTICS }, onLicences = { screen = Screen.LICENCES },
-                                onCoudrop = { screen = Screen.COUDROP },
-                                onRoom = { screen = Screen.ROOM },
-                            )
-                            Screen.LICENCES -> LicencesScreen(onBack = { screen = Screen.SETTINGS })
-                            Screen.WARDROBE -> WardrobeScreen(model, onBack = { screen = Screen.SETTINGS })
-                            Screen.ROOM -> RoomScreen(
-                                model,
-                                onBack = { screen = Screen.SETTINGS },
-                                onApprove = ::approve,
-                                onDeny = { model.decide(it, allow = false) },
-                                onAnswerQuestion = { questionPill = it },
-                            )
-                            Screen.DIAGNOSTICS -> DiagnosticsScreen(model, onBack = { screen = Screen.SETTINGS })
-                            Screen.HISTORY -> HistoryScreen(model, onBack = { screen = Screen.SETTINGS })
-                            Screen.HOME -> if (model.mode == Mode.NONE) PairingScreen(model, onScan = { screen = Screen.SCAN }, onAbout = { screen = Screen.SETTINGS }) else Home(
-                                model, onApprove = ::approve, onOverlay = ::setOverlay,
-                                onSession = { detailPill = it; screen = Screen.SESSION },
-                                onScan = { screen = Screen.SCAN }, onReview = { closedApproval = null }, onQuestion = { questionPill = it },
-                                onHistory = { screen = Screen.HISTORY }, onDiagnostics = { screen = Screen.DIAGNOSTICS },
-                                onChat = { screen = Screen.CHAT },
-                                onVoice = {
-                                    voiceOpen = true
-                                    model.refreshVoiceProviders()
-                                    val canAutoStart = !model.voicePhase.isRunning &&
-                                        !model.voiceRecordingState.isActiveCapture &&
-                                        model.voiceRecordingState != com.coucou.android.core.VoiceRecordingState.REVIEWING_TRANSCRIPT &&
-                                        model.settings.voiceCaptureMode != com.coucou.android.core.VoiceCaptureMode.PUSH_TO_TALK &&
-                                        model.voiceMicPermitted()
-                                    if (canAutoStart) model.startVoiceCapture()
-                                },
-                                onLaunch = { model.launchReset(); launchOpen = true },
-                            )
-                        }
-                        }
-                        if (barVisible) {
-                            BottomBar(
-                                tabs, Nav.tabOf(screen), onSelect = { screen = Nav.screenOf(it) },
-                                alert = model.approvals.isNotEmpty(), modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp),
-                            )
+                        Column(Modifier.fillMaxSize()) {
+                            Box(Modifier.weight(1f).fillMaxWidth()) {
+                                when (screen) {
+                                    Screen.SCAN -> ScanScreen(
+                                        onBack = { screen = Screen.HOME },
+                                        // True if it was a pairing code: the camera is released and the user is asked to confirm.
+                                        onText = { text -> model.requestPairing(text).also { if (it) screen = Screen.HOME } },
+                                    )
+                                    Screen.CHAT -> ChatScreen(
+                                        model,
+                                        onHome = { screen = Screen.HOME },
+                                        onSettings = { screen = Screen.SETTINGS },
+                                        onOpenVoice = {
+                                            voiceOpen = true
+                                            model.refreshVoiceProviders()
+                                        },
+                                    )
+                                    Screen.COUDROP -> com.coucou.android.ui.coudrop.CoudropScreen(model, onBack = null)
+                                    Screen.ACTIVITY -> ActivityScreen(
+                                        model,
+                                        onOpenVoice = {
+                                            voiceOpen = true
+                                            model.refreshVoiceProviders()
+                                        },
+                                    )
+                                    Screen.SESSION -> SessionScreen(model, detailPill.orEmpty(), onBack = { screen = Screen.HOME })
+                                    Screen.GALLERY -> Gallery(onBack = { screen = Screen.SETTINGS })
+                                    Screen.SETTINGS -> SettingsScreen(
+                                        model, onHistory = { screen = Screen.HISTORY },
+                                        onGallery = { screen = Screen.GALLERY }, onWardrobe = { screen = Screen.WARDROBE }, onOverlay = ::setOverlay,
+                                        onDiagnostics = { screen = Screen.DIAGNOSTICS }, onLicences = { screen = Screen.LICENCES },
+                                        onCoudrop = { screen = Screen.COUDROP },
+                                        onRoom = { screen = Screen.ROOM },
+                                        listState = settingsListState,
+                                    )
+                                    Screen.LICENCES -> LicencesScreen(onBack = { screen = Screen.SETTINGS })
+                                    Screen.WARDROBE -> WardrobeScreen(model, onBack = { screen = Screen.SETTINGS })
+                                    Screen.ROOM -> RoomScreen(
+                                        model,
+                                        onBack = { screen = Screen.SETTINGS },
+                                        onApprove = ::approve,
+                                        onDeny = { model.decide(it, allow = false) },
+                                        onAnswerQuestion = { questionPill = it },
+                                    )
+                                    Screen.DIAGNOSTICS -> DiagnosticsScreen(model, onBack = { screen = Screen.SETTINGS })
+                                    Screen.HISTORY -> HistoryScreen(model, onBack = { screen = Screen.ACTIVITY })
+                                    Screen.HOME -> if (model.mode == Mode.NONE) PairingScreen(model, onScan = { screen = Screen.SCAN }, onAbout = { screen = Screen.SETTINGS }) else Home(
+                                        model, onApprove = ::approve, onOverlay = ::setOverlay,
+                                        onSession = { detailPill = it; screen = Screen.SESSION },
+                                        onScan = { screen = Screen.SCAN }, onReview = { closedApproval = null }, onQuestion = { questionPill = it },
+                                        onHistory = { screen = Screen.ACTIVITY }, onDiagnostics = { screen = Screen.DIAGNOSTICS },
+                                        onChat = { screen = Screen.CHAT },
+                                        onVoice = {
+                                            voiceOpen = true
+                                            model.refreshVoiceProviders()
+                                            val canAutoStart = !model.voicePhase.isRunning &&
+                                                !model.voiceRecordingState.isActiveCapture &&
+                                                model.voiceRecordingState != com.coucou.android.core.VoiceRecordingState.REVIEWING_TRANSCRIPT &&
+                                                model.settings.voiceCaptureMode != com.coucou.android.core.VoiceCaptureMode.PUSH_TO_TALK &&
+                                                model.voiceMicPermitted()
+                                            if (canAutoStart) model.startVoiceCapture()
+                                        },
+                                        onLaunch = { model.launchReset(); launchOpen = true },
+                                    )
+                                }
+                            }
+                            if (barVisible) {
+                                BottomBar(
+                                    tabs, Nav.tabOf(screen), onSelect = { screen = Nav.screenOf(it) },
+                                    alert = model.approvals.isNotEmpty(),
+                                )
+                            }
                         }
                         if (voiceOpen) {
                             VoiceSheet(
@@ -414,7 +427,7 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun Home(
+internal fun Home(
     model: AppModel, onApprove: (ApprovalRequest) -> Unit, onOverlay: (Boolean) -> Unit, onSession: (String) -> Unit,
     onScan: () -> Unit, onHistory: () -> Unit, onReview: () -> Unit, onQuestion: (String) -> Unit, onDiagnostics: () -> Unit,
     onChat: () -> Unit, onVoice: () -> Unit, onLaunch: () -> Unit,

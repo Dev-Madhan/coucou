@@ -665,7 +665,8 @@
     "wardrobe_sync_offline": "Компьютер не в сети · %1$s",
     "wardrobe_sync_local": "Выбрано на телефоне",
     "wardrobe_apply_computer": "Применить и на компьютере",
-    "wardrobe_applied_computer": "Отправлено на %1$s"
+    "wardrobe_applied_computer": "Отправлено на %1$s",
+    "about_version": "Версия %1$s"
   },
   "plurals": {
     "widget_n_waiting": {

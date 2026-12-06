@@ -665,7 +665,8 @@
     "wardrobe_sync_offline": "Komputer luring · %1$s",
     "wardrobe_sync_local": "Pilihan khusus ponsel ini",
     "wardrobe_apply_computer": "Gunakan di komputer juga",
-    "wardrobe_applied_computer": "Terkirim ke %1$s"
+    "wardrobe_applied_computer": "Terkirim ke %1$s",
+    "about_version": "Versi %1$s"
   },
   "plurals": {
     "widget_n_waiting": {

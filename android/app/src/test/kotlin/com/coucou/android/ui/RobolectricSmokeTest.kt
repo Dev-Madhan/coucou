@@ -45,7 +45,7 @@ class RobolectricSmokeTest {
                 activity.setContent {
                     CoucouTheme {
                         BottomBar(
-                            tabs = listOf(Tab.HOME, Tab.CHAT, Tab.SETTINGS),
+                            tabs = listOf(Tab.HOME, Tab.ACTIVITY, Tab.COUDROP, Tab.SETTINGS),
                             selected = Tab.HOME,
                             onSelect = { selected = it },
                             alert = false,
@@ -55,7 +55,8 @@ class RobolectricSmokeTest {
             }
 
             composeRule.onNodeWithText("Home").assertIsDisplayed()
-            composeRule.onNodeWithText("Chat").assertIsDisplayed()
+            composeRule.onNodeWithText("Activity").assertIsDisplayed()
+            composeRule.onNodeWithText("CouDrop").assertIsDisplayed()
             composeRule.onNodeWithText("Settings").assertIsDisplayed()
             composeRule.onNodeWithText("Settings").performClick()
         }

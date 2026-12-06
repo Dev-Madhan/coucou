@@ -665,7 +665,8 @@
     "wardrobe_sync_offline": "컴퓨터 오프라인 · %1$s",
     "wardrobe_sync_local": "이 휴대전화의 선택",
     "wardrobe_apply_computer": "컴퓨터에도 적용",
-    "wardrobe_applied_computer": "%1$s에 보냄"
+    "wardrobe_applied_computer": "%1$s에 보냄",
+    "about_version": "버전 %1$s"
   },
   "plurals": {
     "widget_n_waiting": {

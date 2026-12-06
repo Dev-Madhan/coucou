@@ -667,6 +667,7 @@
     <string name="wardrobe_sync_local">이 휴대전화의 선택</string>
     <string name="wardrobe_apply_computer">컴퓨터에도 적용</string>
     <string name="wardrobe_applied_computer">%1$s에 보냄</string>
+    <string name="about_version">버전 %1$s</string>
     <plurals name="widget_n_waiting">
         <item quantity="other">%1$d개 대기 중</item>
     </plurals>

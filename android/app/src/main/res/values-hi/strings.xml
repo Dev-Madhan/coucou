@@ -667,6 +667,7 @@
     <string name="wardrobe_sync_local">इस फ़ोन की पसंद</string>
     <string name="wardrobe_apply_computer">कंप्यूटर पर भी लगाएँ</string>
     <string name="wardrobe_applied_computer">%1$s को भेजा गया</string>
+    <string name="about_version">संस्करण %1$s</string>
     <plurals name="widget_n_waiting">
         <item quantity="one">%1$d प्रतीक्षा में</item>
         <item quantity="other">%1$d प्रतीक्षा में</item>

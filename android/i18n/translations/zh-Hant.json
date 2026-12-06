@@ -665,7 +665,8 @@
     "wardrobe_sync_offline": "電腦離線 · %1$s",
     "wardrobe_sync_local": "此手機的自訂選擇",
     "wardrobe_apply_computer": "同時套用到電腦",
-    "wardrobe_applied_computer": "已傳送至 %1$s"
+    "wardrobe_applied_computer": "已傳送至 %1$s",
+    "about_version": "版本 %1$s"
   },
   "plurals": {
     "widget_n_waiting": {

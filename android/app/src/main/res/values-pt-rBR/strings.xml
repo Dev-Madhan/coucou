@@ -667,6 +667,7 @@
     <string name="wardrobe_sync_local">Escolha personalizada neste celular</string>
     <string name="wardrobe_apply_computer">Usar também no computador</string>
     <string name="wardrobe_applied_computer">Enviado para %1$s</string>
+    <string name="about_version">Versão %1$s</string>
     <plurals name="widget_n_waiting">
         <item quantity="one">%1$d esperando</item>
         <item quantity="many">%1$d esperando</item>

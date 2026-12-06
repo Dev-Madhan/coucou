@@ -665,7 +665,8 @@
     "wardrobe_sync_offline": "パソコンがオフライン · %1$s",
     "wardrobe_sync_local": "この端末の選択",
     "wardrobe_apply_computer": "パソコンにも反映する",
-    "wardrobe_applied_computer": "%1$s に送信しました"
+    "wardrobe_applied_computer": "%1$s に送信しました",
+    "about_version": "バージョン %1$s"
   },
   "plurals": {
     "widget_n_waiting": {

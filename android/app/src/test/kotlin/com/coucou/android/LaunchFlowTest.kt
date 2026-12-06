@@ -123,7 +123,7 @@ class LaunchFlowTest {
 
     @Test fun theProjectIsTappedNeverTypedAndNothingIsStoredOrLogged() {
         val sheet = src("ui/LaunchSheet.kt")
-        assertEquals("one text field: what Claude should do", 1, Regex("""OutlinedTextField\(""").findAll(sheet).count())
+        assertEquals("one text field: what Claude should do", 1, Regex("""CoucouTextField\(""").findAll(sheet).count())
         assertTrue(sheet.contains("for (p in projects) ProjectRow("))
         val model = src("app/AppModel.kt")
         val part = model.substringAfter("// ── Starting a Claude Code session on the computer").substringBefore("private fun chatLinkLost()")

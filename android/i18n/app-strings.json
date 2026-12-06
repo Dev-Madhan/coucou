@@ -666,7 +666,8 @@
     "wardrobe_sync_offline": "Computer offline · %1$s",
     "wardrobe_sync_local": "Custom choice on this phone",
     "wardrobe_apply_computer": "Use on computer too",
-    "wardrobe_applied_computer": "Sent to %1$s"
+    "wardrobe_applied_computer": "Sent to %1$s",
+    "about_version": "Version %1$s"
   },
   "plurals": {
     "widget_n_waiting": {

@@ -665,7 +665,8 @@
     "wardrobe_sync_offline": "คอมพิวเตอร์ออฟไลน์ · %1$s",
     "wardrobe_sync_local": "เลือกใช้เฉพาะมือถือเครื่องนี้",
     "wardrobe_apply_computer": "ใช้บนคอมพิวเตอร์ด้วย",
-    "wardrobe_applied_computer": "ส่งไปยัง %1$s แล้ว"
+    "wardrobe_applied_computer": "ส่งไปยัง %1$s แล้ว",
+    "about_version": "เวอร์ชัน %1$s"
   },
   "plurals": {
     "widget_n_waiting": {

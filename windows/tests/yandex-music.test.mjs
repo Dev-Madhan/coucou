@@ -225,12 +225,12 @@ test("the pill shows play/pause and next on hover, only with a track", () => {
 
 test("Settings Integrations renders dedicated Yandex Music brand mark and Hub search finds it", () => {
   const badge = brandLogoBadge(YANDEX_MUSIC_ID, YANDEX_MUSIC_YELLOW);
-  const svgEl = badge.querySelector("svg");
-  assert.ok(svgEl, "expected vector SVG inside brandLogoBadge");
-  assert.ok(svgEl.getAttribute("class")?.includes("integration-brand-svg"));
-  const fills = svgEl.querySelectorAll("path").map((p) => p.getAttribute("fill"));
+  const svgEl = badge.querySelector(".integration-brand-svg");
+  assert.ok(svgEl, "expected vector SVG with integration-brand-svg class");
+  assert.equal(svgEl.tagName, "SVG");
+  const fills = svgEl.children.map((p) => p.getAttribute("fill"));
   assert.ok(fills.includes("#FFEE00"), "expected Yandex Music brand yellow disc fill");
 
   const hits = searchSettings("Yandex Music", (page) => page);
-  assert.ok(hits.some((h) => h.id === "integrations.all" && h.page === "integrations"));
+  assert.ok(hits.some((h) => h.entry.id === "integrations.all" && h.entry.page === "integrations" && h.label === "Yandex Music"));
 });

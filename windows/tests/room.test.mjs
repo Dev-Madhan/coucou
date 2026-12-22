@@ -62,6 +62,7 @@ const noop = () => {};
 const nowhere = new Proxy(function () {}, {
   get: (_t, k) => (k === Symbol.toPrimitive ? () => 0 : nowhere), apply: () => nowhere, construct: () => nowhere,
 });
+window.HTMLIFrameElement = class {};
 window.addEventListener = noop;
 document.addEventListener = noop;
 globalThis.requestAnimationFrame = () => 0;
@@ -258,7 +259,11 @@ test("the frames on the wall: a connected, shown tool fills its slot; the others
 
 // ── The island's side ────────────────────────────────────────────────────────
 
+// The room fixture does not need the native battery polling interval.
+const { BatteryMonitor } = await import("../src/islandcn/battery-monitor.ts");
+const batteryStart = mock.method(BatteryMonitor, "start", async () => {});
 const island = new Island(document.createElement("div"));
+batteryStart.mock.restore();
 const alerts = [];
 const realAlert = island.alert.bind(island);
 island.alert = (view) => {

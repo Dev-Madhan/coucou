@@ -1,6 +1,7 @@
 // Memory › Copies: what you copy, kept at hand. Port of ClipKeeper.swift's page; the watching and
 // the keeping are Rust's (src-tauri/src/clips.rs).
 
+import "../scoped-redesign.css";
 import { invoke } from "@tauri-apps/api/core";
 import { h, clear } from "../../views/dom";
 import { t } from "../../i18n/i18n";
@@ -68,6 +69,7 @@ function relative(ms: number): string {
 const meta = (c: Clip) => [c.app, relative(c.date)].filter(Boolean).join(" · ");
 
 export async function clipsPage(page: HTMLElement, ctx: HubContext) {
+  page.classList?.add("rd-page", "rd-memory", "rd-clips");
   let view = await Clips.view();
   let search = "";
   const nothing = h("div", { class: "hub-note" });

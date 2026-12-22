@@ -3,6 +3,7 @@
 // never from the app; paying goes through Stripe in the browser, after a GitHub sign-in when
 // needed. The Mac's words, with « your PC » where the Mac says « your Mac ».
 
+import "../scoped-redesign.css";
 import { h, clear } from "../../views/dom";
 import { t } from "../../i18n/i18n";
 import { Bridge } from "../../core/bridge";
@@ -88,6 +89,7 @@ function bullets(p: CloudPlan): [string, string][] {
 }
 
 export async function plansPage(page: HTMLElement, ctx: HubContext) {
+  page.classList?.add("rd-page", "rd-plans");
   page.append(ctx.hero("plans", t("Plans"),
     t("A Mochi is an agent that wakes up on its own and reports to you. Everything on your PC stays free and open source; the Cloud keeps your Mochis working while the PC sleeps.")));
   if (!(await withBrain(page, () => ctx.navigate("plans")))) return;
@@ -221,11 +223,11 @@ export async function plansPage(page: HTMLElement, ctx: HubContext) {
     [t("What is a Mochi, and what runs in the Cloud?"), t("A Mochi is an agent that wakes up on its own (a time, a new PR, a failed CI, a site that falls), does its job and reports to you; nothing is posted without your click. In the Cloud go the Mochis that work on your repositories, on a schedule or on a site. Team leads, PR Triage, mail Mochis and your Telegram and WhatsApp chats run on your PC for now.")],
   ];
   body.append(h("h3", { class: "plan-h", text: t("Questions") }),
-    ...faq.map(([q, a]) => {
+    h("div", { class: "rd-faq-grid" }, ...faq.map(([q, a]) => {
       const answer = h("div", { class: "plan-a", text: a });
       const el = h("div", { class: "plan-q" },
         h("button", { class: "plan-q-head", onclick: () => el.classList.toggle("open") }, h("span", { text: q }), icon("chevron")),
         answer);
       return el;
-    }));
+    })));
 }

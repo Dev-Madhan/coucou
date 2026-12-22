@@ -1,0 +1,694 @@
+/* ══════════════════════════════════════════════════════════════════════════════
+   COUCOU — SCOPED PREMIUM DESKTOP REDESIGN
+   Applies strictly to authorized pages:
+     • Mail (mailOverview, mailRules, mailBanned, mailVIP)
+     • Mochis (mochisTeam, mochisResults, mochisCloud)
+     • Memory (memorySearch, memoryGraph, memoryRecurrences, clips, memoryUsage, memorySettings)
+     • Plans (plans)
+     • CouDrop (.hub-page:has(.coudrop-page))
+     • Wardrobe (.hub-page:has(.wardrobe-set))
+     • Flow Settings, Snippets, Dictionary, Statistics, Notetaker, Dictation
+   Protected pages, sidebar, title bar, Smart Notch, and Android are untouched.
+   ══════════════════════════════════════════════════════════════════════════════ */
+
+.hub-page.rd-page,
+.hub-page:has(.coudrop-page),
+.hub-page:has(.wardrobe-set) {
+  --rd-space-1: 4px;
+  --rd-space-2: 8px;
+  --rd-space-3: 12px;
+  --rd-space-4: 16px;
+  --rd-space-5: 20px;
+  --rd-space-6: 24px;
+  --rd-space-8: 32px;
+  --rd-surface: rgba(255, 255, 255, 0.036);
+  --rd-surface-hover: rgba(255, 255, 255, 0.056);
+  --rd-surface-solid: #141518;
+  --rd-border: rgba(255, 255, 255, 0.085);
+  --rd-border-strong: rgba(255, 255, 255, 0.16);
+  --rd-divider: rgba(255, 255, 255, 0.065);
+  --rd-radius-sm: 10px;
+  --rd-radius: 14px;
+  --rd-radius-lg: 18px;
+  --rd-shadow: 0 1px 2px rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.045);
+  --rd-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  width: 100%;
+  max-width: none;
+  box-sizing: border-box;
+  gap: var(--rd-space-5);
+}
+
+/* Refined hero framing matching existing Coucou dark glass language */
+.hub-page.rd-page > .hub-hero,
+.hub-page:has(.coudrop-page) > .hub-hero,
+.hub-page:has(.wardrobe-set) > .hub-hero {
+  border-width: 1px;
+  border-radius: var(--rd-radius-lg);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+/* Subtle refined card, divider & control craft scoped inside authorized pages */
+.hub-page.rd-page .hub-card,
+.hub-page.rd-page .hub-glow {
+  background-color: var(--rd-surface);
+  border-width: 1px;
+  border-color: var(--rd-border);
+  border-radius: var(--rd-radius);
+  box-shadow: var(--rd-shadow);
+  transition: border-color 160ms var(--rd-ease), background-color 160ms var(--rd-ease);
+}
+
+.hub-page.rd-page .hub-card:hover {
+  border-color: var(--rd-border-strong);
+  box-shadow: var(--rd-shadow);
+}
+
+.hub-page.rd-page .hub-divider {
+  background: var(--rd-divider);
+  height: 1px;
+}
+
+.hub-page.rd-page .hub-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: rgba(255, 255, 255, 0.48);
+  padding: 2px 2px 0;
+}
+
+.hub-page.rd-page .hub-list-row {
+  border-top-width: 1px;
+  border-top-color: var(--rd-divider);
+}
+
+.hub-page.rd-page .hub-note {
+  line-height: 1.48;
+}
+
+.hub-page.rd-page .hub-input,
+.hub-page.rd-page .hub-textarea {
+  border-width: 1px;
+  border-color: var(--rd-border);
+  border-radius: var(--rd-radius-sm);
+  transition: border-color 150ms var(--rd-ease), box-shadow 150ms var(--rd-ease), background-color 150ms var(--rd-ease);
+}
+
+.hub-page.rd-page .hub-input:focus,
+.hub-page.rd-page .hub-textarea:focus {
+  border-color: rgba(251, 146, 60, 0.65);
+  box-shadow: 0 0 0 3px rgba(251, 146, 60, 0.16);
+  outline: none;
+}
+
+/* Shared scoped column helpers */
+.hub-page.rd-page .rd-col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--rd-space-3);
+  min-width: 0;
+}
+
+.hub-page.rd-page .rd-col > .hub-card {
+  flex: 1 1 auto;
+}
+
+.hub-page.rd-page .rd-split-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--rd-space-5);
+  align-items: stretch;
+}
+
+.hub-page.rd-page .rd-split-2 > .hub-card {
+  height: 100%;
+  box-sizing: border-box;
+}
+
+/* ── Dictation ──────────────────────────────────────────────────────────────── */
+
+.hub-page.rd-dictation .hub-columns {
+  grid-template-columns: minmax(0, 1fr) clamp(290px, 24%, 360px);
+  gap: var(--rd-space-5);
+}
+
+.hub-page.rd-dictation .hub-history-head {
+  gap: var(--rd-space-3);
+}
+
+.hub-page.rd-dictation .hub-history-head .hub-input {
+  width: min(300px, 48%);
+}
+
+.hub-page.rd-dictation .hub-entries {
+  background: var(--rd-surface);
+  border-width: 1px;
+  border-color: var(--rd-border);
+  border-radius: var(--rd-radius);
+}
+
+.hub-page.rd-dictation .hub-entry {
+  border-top-width: 1px;
+  border-top-color: var(--rd-divider);
+  padding: var(--rd-space-4) 18px;
+  transition: background-color 140ms var(--rd-ease);
+}
+
+.hub-page.rd-dictation .hub-entry:hover {
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.hub-page.rd-dictation .hub-entry .words {
+  max-width: 78ch;
+}
+
+.hub-page.rd-dictation .hub-big-number b {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Notetaker ──────────────────────────────────────────────────────────────── */
+
+.hub-page.rd-notes .hub-notes {
+  grid-template-columns: clamp(276px, 23%, 340px) minmax(0, 1fr);
+  min-height: clamp(480px, calc(100vh - 230px), 820px);
+  border-width: 1px;
+  border-color: var(--rd-border);
+  border-radius: var(--rd-radius-lg);
+  background: rgba(255, 255, 255, 0.022);
+}
+
+.hub-page.rd-notes .hub-notes-list {
+  border-inline-end-width: 1px;
+  border-inline-end-color: var(--rd-divider);
+  padding: var(--rd-space-4);
+  background: rgba(0, 0, 0, 0.16);
+  gap: var(--rd-space-2);
+}
+
+.hub-page.rd-notes .hub-note-item {
+  border-radius: var(--rd-radius-sm);
+  transition: background-color 140ms var(--rd-ease);
+}
+
+.hub-page.rd-notes .hub-note-item:hover:not(.on) {
+  background: rgba(255, 255, 255, 0.045);
+}
+
+.hub-page.rd-notes .hub-note-detail {
+  padding: var(--rd-space-6) var(--rd-space-8);
+}
+
+.hub-page.rd-notes .hub-note-detail .hub-empty {
+  margin: auto 0;
+}
+
+.hub-page.rd-notes .hub-note-detail .hub-card,
+.hub-page.rd-notes .hub-line .said {
+  max-width: 78ch;
+}
+
+/* ── Statistics ─────────────────────────────────────────────────────────────── */
+
+.hub-page.rd-insights .hub-stat-row {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--rd-space-4);
+}
+
+.hub-page.rd-insights .hub-stat {
+  background: var(--rd-surface);
+  border-width: 1px;
+  border-color: var(--rd-border);
+  border-radius: var(--rd-radius);
+  box-shadow: var(--rd-shadow);
+  padding: 18px 20px;
+}
+
+.hub-page.rd-insights .hub-stat b {
+  font-variant-numeric: tabular-nums;
+}
+
+.hub-page.rd-insights .hub-chart-row {
+  grid-template-columns: minmax(0, 1.75fr) minmax(300px, 1fr);
+  gap: var(--rd-space-4);
+  align-items: stretch;
+}
+
+.hub-page.rd-insights .hub-chart-row > .hub-card {
+  height: 100%;
+  min-height: 280px;
+  box-sizing: border-box;
+}
+
+.hub-page.rd-insights .hub-chart-row > .hub-card > .hub-empty {
+  margin: auto 0;
+}
+
+.hub-page.rd-insights .hub-bars {
+  height: 210px;
+  flex: 1 1 auto;
+  border-bottom-width: 1px;
+}
+
+.hub-page.rd-insights .hub-app-bar .top span {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Dictionary & Snippets ──────────────────────────────────────────────────── */
+
+.hub-page.rd-dictionary .hub-chips {
+  min-height: 36px;
+  align-content: flex-start;
+}
+
+.hub-page.rd-dictionary .hub-pair {
+  grid-template-columns: minmax(0, 1fr) 20px minmax(0, 1fr) auto;
+}
+
+.hub-page.rd-snippets .rd-snippets-grid {
+  display: grid;
+  grid-template-columns: clamp(360px, 40%, 490px) minmax(0, 1fr);
+  gap: var(--rd-space-5);
+  align-items: stretch;
+}
+
+.hub-page.rd-snippets .rd-snippets-grid > .hub-card {
+  height: 100%;
+  box-sizing: border-box;
+}
+
+.hub-page.rd-snippets .hub-textarea {
+  min-height: 180px;
+  line-height: 1.55;
+  resize: vertical;
+  font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+  font-size: 12.5px;
+}
+
+.hub-page.rd-snippets .rd-snippet-list-card {
+  min-height: 260px;
+}
+
+.hub-page.rd-snippets .rd-snippet-list-card:has(.hub-empty) {
+  justify-content: center;
+}
+
+.hub-page.rd-snippets .rd-snippet-list-card .hub-empty {
+  padding: 40px 24px;
+}
+
+/* ── Flow › Settings ────────────────────────────────────────────────────────── */
+
+.hub-page.rd-flowsettings .hub-row {
+  min-height: 34px;
+}
+
+.hub-page.rd-flowsettings .hub-row .detail {
+  max-width: 68ch;
+}
+
+.hub-page.rd-flowsettings .rd-split-2 .hub-row {
+  flex-wrap: wrap;
+}
+
+/* ── Mail Category ──────────────────────────────────────────────────────────── */
+
+.hub-page.rd-mail .mail-stats {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--rd-space-4);
+}
+
+.hub-page.rd-mail .mail-stat {
+  font-size: 30px;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.hub-page.rd-mail-rules .rd-mail-rules-grid {
+  display: grid;
+  grid-template-columns: clamp(360px, 38%, 460px) minmax(0, 1fr);
+  gap: var(--rd-space-5);
+  align-items: stretch;
+}
+
+.hub-page.rd-mail-rules .rd-mail-rules-grid > .hub-card {
+  height: 100%;
+  box-sizing: border-box;
+  justify-content: center;
+}
+
+.hub-page.rd-mail-rules .rd-mail-rules-grid > .hub-card:not(:has(.hub-empty)):last-child {
+  justify-content: flex-start;
+}
+
+.hub-page.rd-mail-rules .mail-rule-line {
+  flex-wrap: wrap;
+}
+
+.hub-page.rd-mail-rules .mail-rule-line .hub-input {
+  min-width: 160px;
+}
+
+.hub-page.rd-mail-chips .rd-mail-chip-bar {
+  max-width: 640px;
+}
+
+.hub-page.rd-mail-chips .hub-chips {
+  min-height: 72px;
+  align-items: flex-start;
+}
+
+.hub-page.rd-mail-chips .hub-chips > .hub-empty {
+  width: 100%;
+  padding: 32px 20px;
+}
+
+/* ── Mochis Category ────────────────────────────────────────────────────────── */
+
+.hub-page.rd-mochis .mochi-grid {
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: var(--rd-space-4);
+}
+
+.hub-page.rd-mochis .mochi-card {
+  height: 100%;
+  box-sizing: border-box;
+  border-radius: var(--rd-radius);
+  padding: var(--rd-space-4);
+  transition: border-color 160ms var(--rd-ease), transform 160ms var(--rd-ease), opacity 160ms var(--rd-ease);
+}
+
+.hub-page.rd-mochis .mochi-card .brain-actions {
+  margin-top: auto;
+  padding-top: var(--rd-space-1);
+}
+
+.hub-page.rd-mochis-results .rd-mochi-runs-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--rd-space-3);
+  align-items: start;
+}
+
+.hub-page.rd-mochis-results .rd-mochi-runs-grid > .mochi-card:has(.mochi-result.open) {
+  grid-column: 1 / -1;
+}
+
+.hub-page.rd-mochis-cloud .brain-tiles {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--rd-space-4);
+}
+
+.hub-page.rd-mochis-cloud .brain-tile-value {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Memory Category ────────────────────────────────────────────────────────── */
+
+.hub-page.rd-memory .brain-search-bar {
+  border-radius: var(--rd-radius);
+  border-color: var(--rd-border);
+  background: var(--rd-surface-solid);
+  box-shadow: var(--rd-shadow);
+  padding: 6px 10px 6px 16px;
+}
+
+.hub-page.rd-memory .brain-split {
+  gap: var(--rd-space-4);
+}
+
+.hub-page.rd-memory .brain-detail-pane.open {
+  flex: 1.35 1 0;
+  border-radius: var(--rd-radius);
+  border-color: var(--rd-border);
+  padding: var(--rd-space-5);
+}
+
+.hub-page.rd-memory .brain-result {
+  border-radius: var(--rd-radius-sm);
+  border-color: var(--rd-border);
+  transition: border-color 140ms var(--rd-ease), background-color 140ms var(--rd-ease);
+}
+
+.hub-page.rd-memory .brain-tiles {
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: var(--rd-space-4);
+}
+
+.hub-page.rd-memory .brain-tile {
+  background: var(--rd-surface);
+  border-color: var(--rd-border);
+  border-radius: var(--rd-radius);
+  box-shadow: var(--rd-shadow);
+}
+
+.hub-page.rd-memory .brain-tile-value {
+  font-variant-numeric: tabular-nums;
+}
+
+.hub-page.rd-clips .clips-kept {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+  gap: var(--rd-space-4);
+  align-items: stretch;
+}
+
+.hub-page.rd-clips .clips-kept > .hub-note {
+  grid-column: 1 / -1;
+}
+
+.hub-page.rd-clips .clips-kept > .hub-card {
+  height: 100%;
+  box-sizing: border-box;
+}
+
+.hub-page.rd-clips .clips-kept > .hub-card .clips-foot {
+  margin-top: auto;
+}
+
+.hub-page.rd-clips .clips-recent {
+  border-radius: var(--rd-radius);
+}
+
+.hub-page.rd-clips .clips-row {
+  padding: 10px 14px;
+}
+
+.hub-page.rd-memory-sources .rd-split-2 .hub-row {
+  flex-wrap: wrap;
+}
+
+/* ── Plans ──────────────────────────────────────────────────────────────────── */
+
+.hub-page.rd-plans .plan-cards {
+  grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
+  gap: var(--rd-space-4);
+}
+
+.hub-page.rd-plans .plan-card {
+  min-height: 332px;
+  padding: var(--rd-space-5);
+  border-radius: var(--rd-radius-lg);
+  background: var(--rd-surface);
+  border-color: var(--rd-border);
+  box-shadow: var(--rd-shadow);
+  transition: transform 180ms var(--rd-ease), border-color 180ms var(--rd-ease), box-shadow 180ms var(--rd-ease);
+}
+
+.hub-page.rd-plans .plan-amount {
+  font-variant-numeric: tabular-nums;
+}
+
+.hub-page.rd-plans .plan-table {
+  border-radius: var(--rd-radius);
+  border-color: var(--rd-border);
+  background: var(--rd-surface);
+  overflow-x: auto;
+}
+
+.hub-page.rd-plans .plan-tr {
+  grid-template-columns: minmax(250px, 1.9fr) repeat(var(--n), minmax(88px, 1fr));
+  min-height: 40px;
+}
+
+.hub-page.rd-plans .rd-faq-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--rd-space-3);
+  align-items: start;
+}
+
+.hub-page.rd-plans .plan-q {
+  border-radius: var(--rd-radius);
+  border-color: var(--rd-border);
+  background: var(--rd-surface);
+  padding: var(--rd-space-4) 18px;
+}
+
+/* ── CouDrop (scoped via :has(.coudrop-page) — zero edits to coudrop.ts) ───── */
+
+.hub-page:has(.coudrop-page) .cd-hero {
+  display: none;
+}
+
+.hub-page:has(.coudrop-page) .coudrop-page {
+  gap: var(--rd-space-5);
+}
+
+.hub-page:has(.coudrop-page) .cd-top-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--rd-space-4);
+}
+
+.hub-page:has(.coudrop-page) .cd-surface {
+  background: var(--rd-surface);
+  border: 1px solid var(--rd-border);
+  border-radius: var(--rd-radius);
+  box-shadow: var(--rd-shadow);
+}
+
+.hub-page:has(.coudrop-page) .cd-history-surface {
+  max-height: 360px;
+}
+
+/* ── Wardrobe (scoped via :has(.wardrobe-set) — zero edits to main.ts) ──────── */
+
+.hub-page:has(.wardrobe-set) #settings-root > section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--rd-space-4);
+}
+
+.hub-page:has(.wardrobe-set) #settings-root > section > h2 {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--rd-space-3);
+  margin: 0;
+  padding: 0 2px;
+}
+
+.hub-page:has(.wardrobe-set) .wardrobe-set {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  gap: var(--rd-space-3);
+  padding: var(--rd-space-4);
+  background: var(--rd-surface);
+  border: 1px solid var(--rd-border);
+  border-radius: var(--rd-radius-lg);
+  box-shadow: var(--rd-shadow);
+}
+
+.hub-page:has(.wardrobe-set) .wardrobe-pick {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 14px 8px 12px;
+  border-radius: var(--rd-radius);
+  border: 1px solid var(--rd-border);
+  background: rgba(255, 255, 255, 0.03);
+  font: 500 11.5px/1.25 var(--font-sub);
+  transition: transform 150ms var(--rd-ease), border-color 150ms var(--rd-ease), background-color 150ms var(--rd-ease);
+}
+
+.hub-page:has(.wardrobe-set) .wardrobe-pick:hover {
+  background: var(--rd-surface-hover);
+  border-color: var(--rd-border-strong);
+  transform: translateY(-1px);
+}
+
+.hub-page:has(.wardrobe-set) .wardrobe-pick.on {
+  background: rgba(251, 146, 60, 0.1);
+  border-color: rgba(251, 146, 60, 0.65);
+  box-shadow: 0 0 0 1px rgba(251, 146, 60, 0.28);
+  color: #fff;
+}
+
+.hub-page:has(.wardrobe-set) #settings-root > section > .row {
+  padding: var(--rd-space-4) var(--rd-space-5);
+  background: var(--rd-surface);
+  border: 1px solid var(--rd-border);
+  border-radius: var(--rd-radius);
+  display: flex;
+  align-items: center;
+  gap: var(--rd-space-4);
+  flex-wrap: wrap;
+}
+
+.hub-page:has(.wardrobe-set) #settings-root > section > .row > .hint {
+  margin-inline-start: auto;
+}
+
+/* ── Responsive Breakpoints ─────────────────────────────────────────────────── */
+
+@media (max-width: 1180px) {
+  .hub-page.rd-page .rd-split-2,
+  .hub-page.rd-mail-rules .rd-mail-rules-grid,
+  .hub-page.rd-snippets .rd-snippets-grid,
+  .hub-page.rd-mochis-results .rd-mochi-runs-grid,
+  .hub-page.rd-plans .rd-faq-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 1040px) {
+  .hub-page.rd-dictation .hub-columns,
+  .hub-page.rd-insights .hub-chart-row,
+  .hub-page.rd-notes .hub-notes,
+  .hub-page:has(.coudrop-page) .cd-top-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .hub-page.rd-insights .hub-stat-row,
+  .hub-page.rd-mail .mail-stats,
+  .hub-page.rd-mochis-cloud .brain-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .hub-page.rd-clips .clips-kept {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .hub-page.rd-notes .hub-notes-list {
+    border-inline-end: 0;
+    border-bottom: 1px solid var(--rd-divider);
+  }
+}
+
+@media (max-width: 720px) {
+  .hub-page.rd-insights .hub-stat-row,
+  .hub-page.rd-mail .mail-stats,
+  .hub-page.rd-mochis-cloud .brain-tiles {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .hub-page.rd-dictionary .hub-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .hub-page.rd-dictionary .hub-pair .arrow {
+    display: none;
+  }
+
+  .hub-page:has(.wardrobe-set) .wardrobe-set {
+    grid-template-columns: repeat(auto-fill, minmax(108px, 1fr));
+  }
+}
+
+/* ── Reduced Motion ─────────────────────────────────────────────────────────── */
+
+@media (prefers-reduced-motion: reduce) {
+  .hub-page.rd-page .hub-card,
+  .hub-page.rd-page .hub-input,
+  .hub-page.rd-page .hub-textarea,
+  .hub-page.rd-dictation .hub-entry,
+  .hub-page.rd-notes .hub-note-item,
+  .hub-page.rd-mochis .mochi-card,
+  .hub-page.rd-memory .brain-result,
+  .hub-page.rd-plans .plan-card,
+  .hub-page:has(.wardrobe-set) .wardrobe-pick {
+    transition: none !important;
+    transform: none !important;
+  }
+}

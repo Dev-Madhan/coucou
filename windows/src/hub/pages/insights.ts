@@ -1,6 +1,7 @@
 // Statistics: words, time saved, speed, dictations, the words of each day and
 // the apps you dictate in. Port of FlowHubInsights.swift.
 
+import "../scoped-redesign.css";
 import { h, clear } from "../../views/dom";
 import { t } from "../../i18n/i18n";
 import { FlowBridge, type FlowStats, type Totals } from "../../core/flow";
@@ -17,6 +18,7 @@ function duration(minutes: number): string {
 }
 
 export async function insightsPage(page: HTMLElement, ctx: HubContext) {
+  page.classList?.add("rd-page", "rd-insights");
   const stats: FlowStats | null = await FlowBridge.stats();
   let period: Period = "month";
   const body = h("div", { style: "display:flex;flex-direction:column;gap:14px" });

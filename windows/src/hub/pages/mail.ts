@@ -2,6 +2,7 @@
 // journal, the rules, the banned words and the VIPs. Port of MailHubPages.swift; what they
 // decide lives in src-tauri/src/mail/triage.rs.
 
+import "../scoped-redesign.css";
 import { h, clear } from "../../views/dom";
 import { t } from "../../i18n/i18n";
 import {
@@ -55,6 +56,7 @@ function autoSortHint(view: TriageView, redraw: () => void): HTMLElement | null 
 // ── Overview ─────────────────────────────────────────────────────────────────
 
 export async function mailOverviewPage(page: HTMLElement, ctx: HubContext) {
+  page.classList?.add("rd-page", "rd-mail", "rd-mail-overview");
   const view = await load();
   page.append(ctx.hero("mailOverview", t("Overview"),
     t("Coucou sorts your Outlook inboxes: VIPs first, then banned words, then your rules. It never deletes a message.")));
@@ -130,6 +132,7 @@ export async function mailOverviewPage(page: HTMLElement, ctx: HubContext) {
 type Kind = "junk" | "important" | "read" | "move";
 
 export async function mailRulesPage(page: HTMLElement, ctx: HubContext) {
+  page.classList?.add("rd-page", "rd-mail", "rd-mail-rules");
   const view = await load();
   const redraw = () => ctx.navigate("mailRules");
   page.append(ctx.hero("mailRules", t("Rules"),
@@ -174,14 +177,14 @@ export async function mailRulesPage(page: HTMLElement, ctx: HubContext) {
     kind = k;
     mailbox.style.display = k === "move" ? "" : "none";
   });
-  page.append(card(
+  const composerCard = card(
     h("div", { class: "hub-row mail-rule-line" }, h("b", { class: "mail-if", text: t("If") }), fields, h("span", { class: "mail-dim", text: t("contains") }), value),
     h("div", { class: "hub-row mail-rule-line" }, h("b", { class: "mail-if", text: t("Then") }), kinds, mailbox, h("span", { class: "grow" }), button(t("Add"), add, "primary")),
-  ));
+  );
 
   const list = card();
   list.dataset.anchor = "mail.rules";
-  page.append(list);
+  page.append(h("div", { class: "rd-mail-rules-grid" }, composerCard, list));
   const drawRules = () => {
     clear(list);
     if (view.settings.rules.length === 0) {
@@ -244,13 +247,14 @@ function chipsPage(
       chips.append(h("span", { class: "hub-chip" }, h("span", { text: w }), remove));
     }
   };
-  const chipsCard = card(h("div", { class: "hub-row" }, field, button(t("Add"), add, "primary")), chips);
+  const chipsCard = card(h("div", { class: "hub-row rd-mail-chip-bar" }, field, button(t("Add"), add, "primary")), chips);
   chipsCard.dataset.anchor = id === "mailBanned" ? "mail.banned" : "mail.vip";
   page.append(chipsCard);
   draw();
 }
 
 export async function mailBannedPage(page: HTMLElement, ctx: HubContext) {
+  page.classList?.add("rd-page", "rd-mail", "rd-mail-chips");
   const view = await load();
   page.append(ctx.hero("mailBanned", t("Banned words"),
     t("A message whose sender, subject or text holds one of these words or addresses goes straight to Junk. Whole words only: “sale” does not catch “Salesforce”.")));
@@ -259,6 +263,7 @@ export async function mailBannedPage(page: HTMLElement, ctx: HubContext) {
 }
 
 export async function mailVIPPage(page: HTMLElement, ctx: HubContext) {
+  page.classList?.add("rd-page", "rd-mail", "rd-mail-chips");
   const view = await load();
   page.append(ctx.hero("mailVIP", t("VIP"),
     t("Messages from these addresses or domains are always flagged important, and no rule ever moves them.")));

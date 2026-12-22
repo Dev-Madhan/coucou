@@ -1,6 +1,7 @@
 // Dictionary (names Coucou always spells right, and replacements) and
 // Snippets (say a short phrase, paste a whole text). Port of FlowHubWords.swift.
 
+import "../scoped-redesign.css";
 import { h, clear } from "../../views/dom";
 import { t } from "../../i18n/i18n";
 import { FlowBridge, type Replacement, type Snippet } from "../../core/flow";
@@ -20,6 +21,7 @@ function input(placeholder: string, onEnter?: () => void): HTMLInputElement {
 }
 
 export async function dictionaryPage(page: HTMLElement, ctx: HubContext) {
+  page.classList?.add("rd-page", "rd-dictionary");
   const data = (await FlowBridge.words()) ?? { words: [], replacements: [] };
   let words = data.words;
   let replacements: Replacement[] = data.replacements;
@@ -60,11 +62,10 @@ export async function dictionaryPage(page: HTMLElement, ctx: HubContext) {
   wordInput.style.flex = "1";
   const wordsCard = card(h("div", { class: "hub-row" }, wordInput, button(t("Add"), addWord, "primary")), chips);
   wordsCard.dataset.anchor = "flow.dictionary";
-  page.append(wordsCard);
+  const wordsCol = h("div", { class: "rd-col" }, label(t("Dictionary")), wordsCard);
   drawWords();
 
   // ── Replacements ──
-  page.append(label(t("Replacements")), h("div", { class: "hub-note", style: "margin-top:-10px", text: t("When Coucou hears the words on the left, it writes the ones on the right.") }));
   const list = h("div", {});
   const from = input(t("Heard, e.g. cloud code"));
   const to = input(t("Written, e.g. Claude Code"), () => addReplacement());
@@ -92,11 +93,18 @@ export async function dictionaryPage(page: HTMLElement, ctx: HubContext) {
       ));
     }
   };
-  page.append(card(h("div", { class: "hub-pair" }, from, h("span", { class: "arrow", text: "→" }), to, button(t("Add"), addReplacement)), list));
+  const replacementsCard = card(
+    h("div", { class: "hub-note", text: t("When Coucou hears the words on the left, it writes the ones on the right.") }),
+    h("div", { class: "hub-pair" }, from, h("span", { class: "arrow", text: "→" }), to, button(t("Add"), addReplacement)),
+    list,
+  );
+  const replacementsCol = h("div", { class: "rd-col" }, label(t("Replacements")), replacementsCard);
+  page.append(h("div", { class: "rd-split-2" }, wordsCol, replacementsCol));
   drawReplacements();
 }
 
 export async function snippetsPage(page: HTMLElement, ctx: HubContext) {
+  page.classList?.add("rd-page", "rd-snippets");
   let snippets: Snippet[] = (await FlowBridge.snippets()) ?? [];
   page.append(ctx.hero("snippets", t("Snippets"), t("Say the trigger while dictating: Coucou pastes the whole text in its place.")));
   const write = pageSave(page);
@@ -128,14 +136,15 @@ export async function snippetsPage(page: HTMLElement, ctx: HubContext) {
     text.value = s?.text ?? "";
     cancel.style.display = s ? "" : "none";
   };
-  page.append(card(formTitle, h("div", { class: "hub-row" }, h("span", { class: "hub-note", style: "width:80px", text: t("You say") }), trigger), text, h("div", { class: "hub-row", style: "justify-content:flex-end" }, cancel, saveButton)));
+  const composerCard = card(formTitle, h("div", { class: "hub-row" }, h("span", { class: "hub-note", style: "width:80px", text: t("You say") }), trigger), text, h("div", { class: "hub-row", style: "justify-content:flex-end" }, cancel, saveButton));
   trigger.style.flex = "1";
   edit(null);
 
   const list = h("div", {});
   const listCard = card(list);
+  listCard.classList.add("rd-snippet-list-card");
   listCard.dataset.anchor = "flow.snippets";
-  page.append(listCard);
+  page.append(h("div", { class: "rd-snippets-grid" }, composerCard, listCard));
   const draw = () => {
     clear(list);
     if (snippets.length === 0) {

@@ -3,6 +3,7 @@
 // and goes to (the AIs it is plugged into). Port of FlowHubMemory.swift and
 // FlowHubMemoryUsage.swift; brain does the work (`brain … --json`).
 
+import "../scoped-redesign.css";
 import { h, clear } from "../../views/dom";
 import { t } from "../../i18n/i18n";
 import { Bridge } from "../../core/bridge";
@@ -58,6 +59,7 @@ let lastQuery = "";
 let lastSource = "";
 
 export async function memorySearchPage(page: HTMLElement, ctx: HubContext) {
+  page.classList?.add("rd-page", "rd-memory", "rd-memory-search");
   page.append(ctx.hero("memorySearch", t("Search"), t("Search everything you did with your agents")));
   if (!(await withBrain(page, () => ctx.navigate("memorySearch")))) return;
 
@@ -232,6 +234,7 @@ function conversation(d: ConversationDetail, close: () => void): HTMLElement {
 // ── Patterns ─────────────────────────────────────────────────────────────────
 
 export async function memoryRecurrencesPage(page: HTMLElement, ctx: HubContext) {
+  page.classList?.add("rd-page", "rd-memory", "rd-memory-patterns");
   page.append(ctx.hero("memoryRecurrences", t("Patterns"), t("The topics and errors that keep coming back, and what Claude created for you.")));
   if (!(await withBrain(page, () => ctx.navigate("memoryRecurrences")))) return;
   const body = h("div", {}, loading());
@@ -253,27 +256,28 @@ export async function memoryRecurrencesPage(page: HTMLElement, ctx: HubContext) 
         h("div", { class: "hub-note", text: a.kind })))));
   }
 
-  body.append(label(t("Recurring topics")));
-  if (!r.groupes.length) {
-    body.append(card(h("div", { class: "hub-note", text: t("Nothing comes back yet. Topics show up here once you talk about them several times.") })));
-  } else {
-    const max = Math.max(...r.groupes.map((g) => g.count), 1);
-    body.append(card(...r.groupes.slice(0, 20).map((g) => h("div", { class: "brain-topic" },
-      h("div", { class: "brain-topic-title", text: g.titre }),
-      sparkline(g.histogram),
-      h("div", { class: "brain-topic-count" },
-        h("span", { text: t("{0} times", { 0: g.count }) }),
-        g.freqJours !== null ? h("span", { class: "hub-note", text: ` ${t("· every %.1f d").replace("%.1f", g.freqJours.toFixed(1))}` }) : null),
-      h("div", { class: "brain-topic-bar", style: `--w:${Math.round((g.count / max) * 100)}%` })))));
-  }
+  const topicsCard = !r.groupes.length
+    ? card(h("div", { class: "hub-note", text: t("Nothing comes back yet. Topics show up here once you talk about them several times.") }))
+    : (() => {
+        const max = Math.max(...r.groupes.map((g) => g.count), 1);
+        return card(...r.groupes.slice(0, 20).map((g) => h("div", { class: "brain-topic" },
+          h("div", { class: "brain-topic-title", text: g.titre }),
+          sparkline(g.histogram),
+          h("div", { class: "brain-topic-count" },
+            h("span", { text: t("{0} times", { 0: g.count }) }),
+            g.freqJours !== null ? h("span", { class: "hub-note", text: ` ${t("· every %.1f d").replace("%.1f", g.freqJours.toFixed(1))}` }) : null),
+          h("div", { class: "brain-topic-bar", style: `--w:${Math.round((g.count / max) * 100)}%` }))));
+      })();
 
-  body.append(label(t("Same errors")));
-  if (!r.erreurs.length) {
-    body.append(card(h("div", { class: "hub-note", text: t("No repeated error yet. It shows up here once the same problem happens twice.") })));
-  } else {
-    body.append(card(...r.erreurs.slice(0, 20).map((e) => row(e.texte, `${t("{0} times", { 0: e.count })} · ${shortDate(e.derniereDate)}`,
-      h("span", { class: "brain-status", text: e.statut })))));
-  }
+  const errorsCard = !r.erreurs.length
+    ? card(h("div", { class: "hub-note", text: t("No repeated error yet. It shows up here once the same problem happens twice.") }))
+    : card(...r.erreurs.slice(0, 20).map((e) => row(e.texte, `${t("{0} times", { 0: e.count })} · ${shortDate(e.derniereDate)}`,
+        h("span", { class: "brain-status", text: e.statut }))));
+
+  body.append(h("div", { class: "rd-split-2" },
+    h("div", { class: "rd-col" }, label(t("Recurring topics")), topicsCard),
+    h("div", { class: "rd-col" }, label(t("Same errors")), errorsCard),
+  ));
 }
 
 function sparkline(values: number[]): HTMLElement {
@@ -286,6 +290,7 @@ function sparkline(values: number[]): HTMLElement {
 type Period = "week" | "month" | "year" | "all";
 
 export async function memoryUsagePage(page: HTMLElement, ctx: HubContext) {
+  page.classList?.add("rd-page", "rd-memory", "rd-memory-usage");
   page.append(ctx.hero("memoryUsage", t("Usage"), t("Which memories your agents actually use. Counted on your PC only.")));
   if (!(await withBrain(page, () => ctx.navigate("memoryUsage")))) return;
   const body = h("div", {}, loading());
@@ -353,15 +358,20 @@ export async function memoryUsagePage(page: HTMLElement, ctx: HubContext) {
 // ── Sources ──────────────────────────────────────────────────────────────────
 
 export async function memorySettingsPage(page: HTMLElement, ctx: HubContext) {
+  page.classList?.add("rd-page", "rd-memory", "rd-memory-sources");
   page.append(ctx.hero("memorySettings", t("Sources"),
     t("Where your memory comes from, and the AIs it is plugged into. It all stays on this PC.")));
   const st = await withBrain(page, () => ctx.navigate("memorySettings"));
   if (!st) return;
   const redraw = () => ctx.navigate("memorySettings");
 
-  // The index: how much is in it, read again, and brain's version.
+  // The index and reading depth side-by-side on wide screens.
   const indexCard = card(loading());
-  page.append(label(t("Memory")), indexCard);
+  const depthCard = card(loading());
+  page.append(h("div", { class: "rd-split-2" },
+    h("div", { class: "rd-col" }, label(t("Memory")), indexCard),
+    h("div", { class: "rd-col" }, label(t("Reading depth")), depthCard),
+  ));
   void (async () => {
     let s: MemoryStatus | null = null;
     try {
@@ -396,8 +406,6 @@ export async function memorySettingsPage(page: HTMLElement, ctx: HubContext) {
   })();
 
   // How deep brain reads: the text only, or each conversation summed up into memories by Claude.
-  const depthCard = card(loading());
-  page.append(label(t("Reading depth")), depthCard);
   const depths: [string, () => string, () => string][] = [
     ["search", () => t("Search only"), () => t("Searches the raw text. No AI, nothing leaves this PC.")],
     ["live", () => t("Live digest"), () => t("Claude sums up each new conversation into memories (decisions, lessons, facts) once it ends.")],
@@ -475,7 +483,7 @@ export async function memorySettingsPage(page: HTMLElement, ctx: HubContext) {
       importNote.textContent = t("That didn't work: {0}", { 0: (err as Error).message });
     }
   };
-  page.append(label(t("Import a Claude.ai, ChatGPT or DeepSeek export")), card(
+  const importCard = card(
     h("div", { class: "hub-note", text: t("Ask the site for your data export: it arrives by email. Paste the path of the zip, or unzip it and choose its folder.") }),
     h("div", { class: "brain-actions" }, pathField,
       button(t("Import"), () => void doImport(pathField.value), "primary", true),
@@ -486,7 +494,7 @@ export async function memorySettingsPage(page: HTMLElement, ctx: HubContext) {
           void doImport(folder);
         }
       }, "", true)),
-    importNote));
+    importNote);
 
   // Clearing the index.
   const wipeRow = row(t("Clear index"), t("This action is irreversible."));
@@ -503,7 +511,10 @@ export async function memorySettingsPage(page: HTMLElement, ctx: HubContext) {
       }, "danger", true));
   }, "danger", true);
   wipeRow.append(wipe);
-  page.append(label(t("Privacy")), card(wipeRow));
+  page.append(h("div", { class: "rd-split-2" },
+    h("div", { class: "rd-col" }, label(t("Import a Claude.ai, ChatGPT or DeepSeek export")), importCard),
+    h("div", { class: "rd-col" }, label(t("Privacy")), card(wipeRow)),
+  ));
 }
 
 async function drawTargets(box: HTMLElement, diffPane: HTMLElement, redraw: () => void) {

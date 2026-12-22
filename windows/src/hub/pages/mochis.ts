@@ -4,6 +4,7 @@
 // brain runs them (`brain mochi … --json`), Coucou wakes it every 15 minutes (brain.rs).
 // Nothing is posted on GitHub without a click here.
 
+import "../scoped-redesign.css";
 import { h, clear } from "../../views/dom";
 import { t } from "../../i18n/i18n";
 import { Bridge } from "../../core/bridge";
@@ -63,6 +64,7 @@ function lastLine(m: Mochi): string {
 // ── Team ─────────────────────────────────────────────────────────────────────
 
 export async function mochisTeamPage(page: HTMLElement, ctx: HubContext) {
+  page.classList?.add("rd-page", "rd-mochis", "rd-mochis-team");
   page.append(ctx.hero("mochisTeam", t("Team"), t("These Mochis work for you on their own. Hire the ones you want.")));
   const st = await withBrain(page, () => ctx.navigate("mochisTeam"));
   if (!st) return;
@@ -208,6 +210,7 @@ interface Entry {
 }
 
 export async function mochisResultsPage(page: HTMLElement, ctx: HubContext) {
+  page.classList?.add("rd-page", "rd-mochis", "rd-mochis-results");
   page.append(ctx.hero("mochisResults", t("Results"), t("Everything your Mochis wrote, newest first.")));
   if (!(await withBrain(page, () => ctx.navigate("mochisResults")))) return;
   const redraw = () => ctx.navigate("mochisResults");
@@ -245,8 +248,12 @@ export async function mochisResultsPage(page: HTMLElement, ctx: HubContext) {
     body.append(emptyState(t("No results yet. Run a Mochi from Team to see what it writes.")));
     return;
   }
-  if (shown.length) body.append(label(t("Latest runs")));
-  for (const e of shown) body.append(runCard(e));
+  if (shown.length) {
+    body.append(label(t("Latest runs")));
+    const runsGrid = h("div", { class: "rd-mochi-runs-grid" });
+    for (const e of shown) runsGrid.append(runCard(e));
+    body.append(runsGrid);
+  }
 }
 
 function proposalTitle(m: Mochi, p: Proposal, auto = false): string {
@@ -345,6 +352,7 @@ function runCard(e: Entry): HTMLElement {
 // ── Cloud ────────────────────────────────────────────────────────────────────
 
 export async function mochisCloudPage(page: HTMLElement, ctx: HubContext) {
+  page.classList?.add("rd-page", "rd-mochis", "rd-mochis-cloud");
   page.append(ctx.hero("mochisCloud", t("Cloud"), t("Your Mochis keep working while your PC sleeps. They run on your Anthropic key, and nothing is posted without your click.")));
   if (!(await withBrain(page, () => ctx.navigate("mochisCloud")))) return;
   const redraw = () => ctx.navigate("mochisCloud");

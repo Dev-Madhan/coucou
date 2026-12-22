@@ -3,6 +3,7 @@
 // (brain/src/galaxy-layout.ts, `brain graph --json`), this page draws them, turns the camera
 // around the flat disc, and opens each star's page (`brain page <id> --json`).
 
+import "../scoped-redesign.css";
 import { h, clear } from "../../views/dom";
 import { t } from "../../i18n/i18n";
 import { Bridge } from "../../core/bridge";
@@ -371,6 +372,7 @@ function initBlackHole(): BlackHoleGL | null {
 // ── The page ─────────────────────────────────────────────────────────────────
 
 export async function memoryGraphPage(page: HTMLElement, ctx: HubContext) {
+  page.classList?.add("rd-page", "rd-memory", "rd-memory-graph");
   if (!(await withBrain(page, () => ctx.navigate("memoryGraph")))) return;
   const box = h("div", { class: "galaxy" });
   const wait = h("div", { class: "galaxy-wait" }, loading(t("Loading your memory…")));

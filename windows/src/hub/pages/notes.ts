@@ -1,6 +1,7 @@
 // The Notetaker: your calls, transcribed person by person, with a summary,
 // the key points and the to-dos. Port of FlowHubNotes.swift.
 
+import "../scoped-redesign.css";
 import { h, clear } from "../../views/dom";
 import { t } from "../../i18n/i18n";
 import { onEvent } from "../../core/bridge";
@@ -18,6 +19,7 @@ function minutes(note: Note): number {
 }
 
 export async function notesPage(page: HTMLElement, ctx: HubContext) {
+  page.classList?.add("rd-page", "rd-notes");
   let state: NotesState = (await FlowBridge.notes()) ?? { notes: [], recording: null, working: [] };
   let selected: string | null = state.recording ?? state.notes[0]?.id ?? null;
   let tab: "summary" | "transcript" = "summary";

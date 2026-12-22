@@ -2,6 +2,7 @@
 // way to the Notetaker. Until dictation is set up, the steps to get there.
 // Port of FlowHubHome.swift.
 
+import "../scoped-redesign.css";
 import { h, clear } from "../../views/dom";
 import { t } from "../../i18n/i18n";
 import { onEvent } from "../../core/bridge";
@@ -30,6 +31,7 @@ function time(ms: number): string {
 }
 
 export async function dictationPage(page: HTMLElement, ctx: HubContext) {
+  page.classList?.add("rd-page", "rd-dictation");
   const status = ctx.status;
   const key = keyLabel(status.keys === "wayland" ? "wayland" : flowKeyId(status.prefs), status.platform);
   const ready = status.prefs.enabled && status.models.parakeet.state === "ready";

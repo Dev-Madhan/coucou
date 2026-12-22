@@ -2,6 +2,7 @@
 // model, the Notetaker's summaries, the window and the history. Port of
 // FlowHubSettings.swift.
 
+import "../scoped-redesign.css";
 import { h, clear } from "../../views/dom";
 import { t } from "../../i18n/i18n";
 import { onEvent } from "../../core/bridge";
@@ -58,6 +59,7 @@ export function modelsControl(ctx: HubContext, onReady?: () => void): HTMLElemen
 }
 
 export async function flowSettingsPage(page: HTMLElement, ctx: HubContext) {
+  page.classList?.add("rd-page", "rd-flowsettings");
   const status = await ctx.refresh();
   const prefs = status.prefs;
   page.append(ctx.hero("flowsettings", t("Settings"), null));
@@ -120,8 +122,7 @@ export async function flowSettingsPage(page: HTMLElement, ctx: HubContext) {
   }
   page.append(anchor("flow.keys", keysCard));
 
-  // ── Microphone ──
-  page.append(label(t("Microphone")));
+  // ── Microphone & Recognition ──
   const mics: [string, string][] = [["", t("System default")], ...status.mics.map((m): [string, string] => [m.name, m.name])];
   if (prefs.mic && !mics.some(([id]) => id === prefs.mic)) mics.push([prefs.mic, prefs.mic]);
   const micCard = card(row(t("Microphone"), t("The one Coucou listens to for dictation and calls."), select(mics, prefs.mic, (mic) => void ctx.setPrefs((p) => (p.mic = mic)))));
@@ -134,29 +135,29 @@ export async function flowSettingsPage(page: HTMLElement, ctx: HubContext) {
         toggle(prefs.muteOthers, (on) => void ctx.setPrefs((p) => (p.muteOthers = on)))),
     );
   }
-  page.append(anchor("flow.permission", micCard));
-
-  // ── Recognition ──
-  page.append(label(t("Recognition")));
-  page.append(anchor("flow.recognition", card(
+  const recognitionCard = card(
     row(t("Parakeet, on your computer"), t("The most accurate, offline, 25 languages. Downloaded once (about {0} MB).", { 0: number(status.models.downloadMb) }), modelsControl(ctx)),
     h("div", { class: "hub-note", text: t("Your voice never leaves this computer: Parakeet turns it into text here, and the recording is dropped as soon as it is pasted.") }),
-  )));
+  );
+  page.append(h("div", { class: "rd-split-2" },
+    h("div", { class: "rd-col" }, label(t("Microphone")), anchor("flow.permission", micCard)),
+    h("div", { class: "rd-col" }, label(t("Recognition")), anchor("flow.recognition", recognitionCard)),
+  ));
 
-  // ── Notetaker ──
-  page.append(label(t("Notetaker")));
-  page.append(anchor("flow.summary", card(
+  // ── Notetaker & App ──
+  const summaryCard = card(
     row(t("Summaries"), null, select([["claude", t("Claude (your key)")], ["off", t("No summary")]], prefs.summaryEngine, (engine) => void ctx.setPrefs((p) => (p.summaryEngine = engine)))),
     h("div", { class: "hub-note", text: t("With Claude, the transcript (never the audio) goes to Anthropic with your key from Notch → Chat.") }),
     divider(),
     h("div", { class: "hub-note", text: t("Everything stays on this computer. Tell the people in the call that you are recording.") }),
-  )));
-
-  // ── App ──
-  page.append(label(t("App")));
-  page.append(anchor("flow.app", card(
+  );
+  const appCard = card(
     row(t("Open this window when you open Coucou"), t("Not when Coucou starts with the computer."), toggle(prefs.openAtLaunch, (on) => void ctx.setPrefs((p) => (p.openAtLaunch = on)))),
-  )));
+  );
+  page.append(h("div", { class: "rd-split-2" },
+    h("div", { class: "rd-col" }, label(t("Notetaker")), anchor("flow.summary", summaryCard)),
+    h("div", { class: "rd-col" }, label(t("App")), anchor("flow.app", appCard)),
+  ));
 
   // ── Privacy ──
   page.append(label(t("Privacy")));

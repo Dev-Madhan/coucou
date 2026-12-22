@@ -30,6 +30,10 @@ object Wardrobe {
     fun isProtocolValid(raw: String?): Boolean =
         raw != null && (raw in SELECTIONS || Skins.isSkinSyntax(raw))
 
+    /** True if [raw] is a built-in wardrobe selection or a known bundled skin (`skin:<id>`). */
+    fun isSelection(raw: String?): Boolean =
+        raw != null && (raw in SELECTIONS || Skins.isSkinSelection(raw))
+
     /** What is worn, as a selection: the phone's own choice, or the computer's when the phone follows it. */
     fun choose(local: String, computer: String): String = if (local == FOLLOW) parse(computer) else parseLocal(local)
 
@@ -87,6 +91,15 @@ object Wardrobe {
 
     /** "auto" means the season's outfit; anything else is worn as chosen ([Outfit] for built-ins, `NONE` for skins). */
     fun resolve(selection: String, date: LocalDate): Outfit = if (selection == AUTO) seasonal(date) else outfitOf(selection)
+
+    /**
+     * [resolve], plus the optional winter theme's scarf for "auto" on days the season gives nothing to wear.
+     * Never overrides an explicitly chosen outfit or skin.
+     */
+    fun winterOutfit(selection: String, date: LocalDate, winter: Boolean): Outfit {
+        val o = resolve(selection, date)
+        return if (winter && selection == AUTO && o == Outfit.NONE) Outfit.SCARF else o
+    }
 
     /** Resolves "auto" to seasonal built-in ID, keeps valid `skin:<id>`, or returns built-in ID / "none". */
     fun resolveSelection(selection: String, date: LocalDate = LocalDate.now()): String = when {

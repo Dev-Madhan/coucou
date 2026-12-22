@@ -18,7 +18,7 @@ object Protocol {
     /** One message never exceeds this; a longer line is a protocol error. */
     const val MAX_LINE_BYTES = 64 * 1024
     /** Optional features this app understands; the desktop offers back the ones it has switched on. */
-    val CAPABILITIES = listOf("chat", "details", "answers", "prefs", "diffs", "usage", "recap", "services", "room", "relay", "drop", "launch", "voice")
+    val CAPABILITIES = listOf("chat", "details", "answers", "prefs", "diffs", "usage", "recap", "services", "room", "relay", "drop", "launch", "launchAgents", "memory", "voice")
     const val CAP_CHAT = "chat"
     const val CAP_VOICE = "voice"
     /** Steps, last line, project folder name and colour of each session. */
@@ -43,6 +43,16 @@ object Protocol {
     const val CAP_DROP = "drop"
     /** Starting a Claude Code session on the computer, in one of the projects it lists (its switch must be on). */
     const val CAP_LAUNCH = "launch"
+    /** The computer lets the phone pick which agent (Claude Code, Codex, Cursor Agent, Antigravity) to start. */
+    const val CAP_LAUNCH_AGENTS = "launchAgents"
+    /** Read-only search of the computer's memory (coucou-brain). */
+    const val CAP_MEMORY = "memory"
+    const val MEMORY_QUERY_MAX = 200
+    const val MAX_MEMORY_ITEMS = 20
+    const val MAX_MEMORY_TITLE = 120
+    const val MAX_MEMORY_SNIPPET = 240
+    const val MAX_MEMORY_META = 16
+    const val MAX_MEMORY_ERROR = 32
     /** The computer lists at most this many projects. */
     const val MAX_PROJECTS = 10
     /** What the computer accepts as the words for a new session; longer is refused there, so it is refused here first. */
@@ -70,6 +80,9 @@ object Protocol {
     /** What the desktop accepts for one chat message; longer is refused there, so it is refused here first. */
     const val CHAT_MAX_TEXT = 4000
 }
+
+/** One result of a memory search from the computer: a title, a short snippet, a date and the source. */
+data class MemoryItem(val title: String, val snippet: String, val date: String, val source: String)
 
 /** A model the user allowed on the computer for the phone. [id] is "provider/model". */
 data class ChatModel(val id: String, val provider: String, val label: String)
@@ -190,8 +203,11 @@ sealed interface ServerMsg {
         val tooLarge: Boolean, val gone: Boolean, val truncated: Boolean, val part: Int, val parts: Int, val lines: List<DiffRow>,
     ) : ServerMsg
     data object Pong : ServerMsg
-    /** The projects a new session can start in (only with the `launch` capability). */
-    data class Projects(val projects: List<LaunchProject>) : ServerMsg
+    /** One result of a memory search from the computer. */
+    /** The projects a new session can start in (only with the `launch` capability), and the agents it can start. */
+    data class Projects(val projects: List<LaunchProject>, val agents: List<String>? = null) : ServerMsg
+    /** The computer's answer to a `memorySearch`: up to [Protocol.MAX_MEMORY_ITEMS] short results, or an error reason. */
+    data class MemoryResults(val id: String, val ok: Boolean, val items: List<MemoryItem>, val error: String? = null) : ServerMsg
     /** The computer's answer to a `launch`: started, or refused with a reason word. */
     data class LaunchResult(val id: String, val ok: Boolean, val reason: String) : ServerMsg
     data class ChatModels(val models: List<ChatModel>) : ServerMsg
@@ -305,8 +321,10 @@ sealed interface ClientMsg {
     data class SetPrefs(val outfit: String) : ClientMsg
     /** New chat: the computer forgets its side of the conversation and stops a running answer. */
     data object ChatReset : ClientMsg
-    /** Start a Claude Code session in [project] (an id of the computer's list, never a path) with [prompt]. */
-    data class Launch(val id: String, val project: String, val prompt: String) : ClientMsg
+    /** Start an agent session in [project] (an id of the computer's list, never a path) with [prompt]. */
+    data class Launch(val id: String, val project: String, val prompt: String, val agent: String? = null) : ClientMsg
+    /** Search the computer's memory for [query] (at most [Protocol.MEMORY_QUERY_MAX] characters). */
+    data class MemorySearch(val id: String, val query: String) : ClientMsg
     /** Request current desktop voice providers and readiness status. */
     data object VoiceProviders : ClientMsg
     /** Switch active desktop AI provider (`local`, `claude`, `codex`). */
@@ -402,7 +420,11 @@ object Wire {
             is ClientMsg.ChatSend -> o.put("type", "chatSend").put("id", m.id).put("model", m.model).put("text", m.text)
             is ClientMsg.ChatCancel -> o.put("type", "chatCancel").put("id", m.id)
             ClientMsg.ChatReset -> o.put("type", "chatReset")
-            is ClientMsg.Launch -> o.put("type", "launch").put("id", m.id).put("project", m.project).put("prompt", m.prompt)
+            is ClientMsg.MemorySearch -> o.put("type", "memorySearch").put("id", m.id).put("query", m.query.take(Protocol.MEMORY_QUERY_MAX))
+            is ClientMsg.Launch -> {
+                o.put("type", "launch").put("id", m.id).put("project", m.project).put("prompt", m.prompt)
+                m.agent?.takeIf { it.isNotEmpty() && it != "claude" }?.let { o.put("agent", it) }
+            }
             ClientMsg.VoiceProviders -> o.put("type", "voiceProviders")
             is ClientMsg.VoiceSetProvider -> o.put("type", "voiceSetProvider").put("provider", m.provider)
             is ClientMsg.VoiceSetMode -> o.put("type", "voiceSetMode").put("mode", m.mode)
@@ -483,8 +505,12 @@ object Wire {
                 "room" -> room(o)?.let { ServerMsg.Room(it) }
                 "relayAccess" -> o.optString("access", "").takeIf(RelayPairing::isSecret)?.let { ServerMsg.RelayAccess(it) }
                 "pong" -> ServerMsg.Pong
-                "projects" -> ServerMsg.Projects(projects(o.getJSONArray("projects")))
+                "projects" -> ServerMsg.Projects(projects(o.getJSONArray("projects")), if (o.has("agents")) agentIds(o.optJSONArray("agents")) else null)
                 "launchResult" -> ServerMsg.LaunchResult(chatId(o), o.getBoolean("ok"), oneLine(o.optString("reason", ""), 32))
+                "memoryResults" -> ServerMsg.MemoryResults(
+                    chatId(o), o.getBoolean("ok"), memoryItems(o.optJSONArray("items")),
+                    oneLine(o.optString("error", ""), Protocol.MAX_MEMORY_ERROR).ifEmpty { null },
+                )
                 "chatModels" -> ServerMsg.ChatModels(o.getJSONArray("models").objects().mapNotNull(::chatModel))
                 "chatDelta" -> ServerMsg.ChatDelta(chatId(o), o.getString("text"))
                 "chatDone" -> ServerMsg.ChatDone(chatId(o), if (o.has("text")) o.getString("text") else null)
@@ -581,6 +607,24 @@ object Wire {
             val name = folderName(o.optString("name", "")) ?: continue
             if (!isChatId(id) || out.any { it.id == id }) continue
             out.add(LaunchProject(id, name))
+        }
+        return out
+    }
+
+    /** The agent ids of a `projects` message that this app knows, in its own order. */
+    private fun agentIds(a: JSONArray?): List<String> = com.coucou.android.core.PhoneAgent.known(stringList(a)).map { it.id }
+
+    /** At most [Protocol.MAX_MEMORY_ITEMS] results, each field cut and cleaned. */
+    private fun memoryItems(a: JSONArray?): List<MemoryItem> {
+        if (a == null) return emptyList()
+        val out = ArrayList<MemoryItem>()
+        for (i in 0 until a.length()) {
+            if (out.size >= Protocol.MAX_MEMORY_ITEMS) break
+            val o = a.optJSONObject(i) ?: continue
+            val title = oneLine(o.optString("title", ""), Protocol.MAX_MEMORY_TITLE)
+            val snippet = oneLine(o.optString("snippet", ""), Protocol.MAX_MEMORY_SNIPPET)
+            if (title.isEmpty() && snippet.isEmpty()) continue
+            out.add(MemoryItem(title, snippet, oneLine(o.optString("date", ""), Protocol.MAX_MEMORY_META), oneLine(o.optString("source", ""), Protocol.MAX_MEMORY_META)))
         }
         return out
     }

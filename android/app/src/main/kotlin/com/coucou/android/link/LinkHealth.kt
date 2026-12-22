@@ -86,6 +86,19 @@ object BatteryHint {
         paired && !ignoringOptimizations && health.dropsWhileScreenOff >= 1 &&
             (snoozedAtMs == null || nowMs - snoozedAtMs >= SNOOZE_MS)
 
+    fun shouldOffer(paired: Boolean, ignoringOptimizations: Boolean, snoozedAtMs: Long?, nowMs: Long): Boolean =
+        paired && !ignoringOptimizations && (snoozedAtMs == null || nowMs - snoozedAtMs >= SNOOZE_MS)
+
+    /** The screens the button can open, in the order they are tried. */
+    enum class Way { ALLOW_DIALOG, APP_DETAILS, BATTERY_LIST }
+
+    /**
+     * Android's own one-tap dialog first, except on Samsung where "Sleeping apps" needs the details page first.
+     */
+    fun ways(samsung: Boolean): List<Way> =
+        if (samsung) listOf(Way.APP_DETAILS, Way.BATTERY_LIST)
+        else listOf(Way.ALLOW_DIALOG, Way.BATTERY_LIST, Way.APP_DETAILS)
+
     /** Where to look: Samsung hides the setting in two places. */
     fun isSamsung(manufacturer: String) = manufacturer.equals("samsung", ignoreCase = true)
 

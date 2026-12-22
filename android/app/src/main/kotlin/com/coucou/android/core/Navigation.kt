@@ -4,7 +4,7 @@ package com.coucou.android.core
 enum class Tab { HOME, ACTIVITY, COUDROP, SETTINGS }
 
 /** Every screen of the app. Tabs are roots; sub-pages push above them with Back chevron. */
-enum class Screen { HOME, ACTIVITY, COUDROP, SETTINGS, CHAT, HISTORY, SESSION, GALLERY, WARDROBE, ROOM, DIAGNOSTICS, LICENCES, SCAN }
+enum class Screen { HOME, ACTIVITY, COUDROP, SETTINGS, CHAT, HISTORY, SESSION, GALLERY, WARDROBE, ROOM, DIAGNOSTICS, LICENCES, SCAN, MEMORY }
 
 /**
  * Navigation state machine. Pure, deterministic, and unit-tested:
@@ -27,7 +27,7 @@ object Nav {
         Screen.ACTIVITY, Screen.HISTORY -> Tab.ACTIVITY
         Screen.COUDROP -> Tab.COUDROP
         Screen.SETTINGS, Screen.ROOM, Screen.GALLERY, Screen.WARDROBE, Screen.DIAGNOSTICS, Screen.LICENCES -> Tab.SETTINGS
-        Screen.CHAT, Screen.SESSION, Screen.SCAN -> null
+        Screen.CHAT, Screen.SESSION, Screen.SCAN, Screen.MEMORY -> null
     }
 
     fun barVisible(screen: Screen, keyboardOpen: Boolean): Boolean =
@@ -36,7 +36,7 @@ object Nav {
     /** One level up, or null when Back should leave the app. */
     fun back(screen: Screen): Screen? = when (screen) {
         Screen.HOME -> null
-        Screen.ACTIVITY, Screen.COUDROP, Screen.SETTINGS, Screen.CHAT, Screen.SESSION, Screen.SCAN -> Screen.HOME
+        Screen.ACTIVITY, Screen.COUDROP, Screen.SETTINGS, Screen.CHAT, Screen.SESSION, Screen.SCAN, Screen.MEMORY -> Screen.HOME
         Screen.HISTORY -> Screen.ACTIVITY
         Screen.ROOM, Screen.GALLERY, Screen.WARDROBE, Screen.DIAGNOSTICS, Screen.LICENCES -> Screen.SETTINGS
     }

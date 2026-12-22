@@ -48,6 +48,12 @@ data class UserSettings(
     val theme: ThemeChoice = ThemeChoice.SYSTEM,
     /** Use the phone's own colours (Material You, Android 12 and later) for the surfaces and text. Off by default. */
     val dynamicColour: Boolean = false,
+    /** The imported theme file, as its JSON text (see [CustomTheme]); empty when there is none. */
+    val customTheme: String = "",
+    /** Optional seasonal winter look (Dec 23 – Jan 5); off by default so existing themes stay untouched. */
+    val winterTheme: Boolean = false,
+    /** Optional New Year's Eve confetti burst; off by default so existing visuals stay untouched. */
+    val party: Boolean = false,
     /** Agents (catalog ids) whose finished / failed / limit notices stay quiet. Requests and questions are never muted. */
     val mutedAgents: Set<String> = emptySet(),
     /** Keep the island away while the phone is in Do Not Disturb (the notifications still reach the shade). Off = today's behaviour. */
@@ -91,6 +97,9 @@ data class UserSettings(
         private const val MOTION = "motion_choice"
         private const val THEME = "theme_choice"
         private const val DYNAMIC = "dynamic_colour"
+        private const val CUSTOM_THEME = "custom_theme"
+        private const val WINTER = "winter_theme"
+        private const val PARTY = "party_overlay"
         private const val MUTED = "muted_agents"
         private const val HIDE_IN_DND = "island_hide_in_dnd"
         private const val SPOKEN = "spoken_alerts"
@@ -122,8 +131,13 @@ data class UserSettings(
                 keepScreenOff = store.getBoolean(NO_WAKE, d.keepScreenOff),
                 vibration = VibrationChoice.parse(store.getString(VIBRATION, d.vibration.key)),
                 motion = MotionChoice.parse(store.getString(MOTION, d.motion.key)),
-                theme = ThemeChoice.parse(store.getString(THEME, d.theme.key)),
+                theme = ThemeChoice.parse(store.getString(THEME, d.theme.key)).let {
+                    if (it == ThemeChoice.CUSTOM && CustomTheme.parse(store.getString(CUSTOM_THEME, "")) == null) ThemeChoice.SYSTEM else it
+                },
                 dynamicColour = store.getBoolean(DYNAMIC, d.dynamicColour),
+                customTheme = store.getString(CUSTOM_THEME, d.customTheme).takeIf { CustomTheme.parse(it) != null }.orEmpty(),
+                winterTheme = store.getBoolean(WINTER, d.winterTheme),
+                party = store.getBoolean(PARTY, d.party),
                 mutedAgents = AgentMute.decode(store.getString(MUTED, "")),
                 hideIslandInDnd = store.getBoolean(HIDE_IN_DND, d.hideIslandInDnd),
                 spokenAlerts = store.getBoolean(SPOKEN, d.spokenAlerts),
@@ -156,6 +170,9 @@ data class UserSettings(
             store.put(MOTION, s.motion.key)
             store.put(THEME, s.theme.key)
             store.put(DYNAMIC, s.dynamicColour)
+            store.put(CUSTOM_THEME, s.customTheme.takeIf { CustomTheme.parse(it) != null }.orEmpty())
+            store.put(WINTER, s.winterTheme)
+            store.put(PARTY, s.party)
             store.put(MUTED, AgentMute.encode(s.mutedAgents))
             store.put(HIDE_IN_DND, s.hideIslandInDnd)
             store.put(SPOKEN, s.spokenAlerts)

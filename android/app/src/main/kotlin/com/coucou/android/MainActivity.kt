@@ -175,7 +175,7 @@ class MainActivity : ComponentActivity() {
         }
         model.resume()
         setContent {
-            CoucouTheme(model.settings.theme, model.settings.dynamicColour) {
+            CoucouTheme(model.settings.theme, model.settings.dynamicColour, model.settings.customTheme) {
                 // Dark icons on a light page; the camera screen is black in both themes, so its icons are light.
                 val lightPage = !tokens().isDark && screen != Screen.SCAN
                 SideEffect {
@@ -219,6 +219,7 @@ class MainActivity : ComponentActivity() {
                                         },
                                     )
                                     Screen.SESSION -> SessionScreen(model, detailPill.orEmpty(), onBack = { screen = Screen.HOME })
+                                    Screen.MEMORY -> if (model.memoryOffered) com.coucou.android.ui.MemoryScreen(model, onBack = { screen = Screen.HOME }) else SideEffect { screen = Screen.HOME }
                                     Screen.GALLERY -> Gallery(onBack = { screen = Screen.SETTINGS })
                                     Screen.SETTINGS -> SettingsScreen(
                                         model, onHistory = { screen = Screen.HISTORY },
@@ -257,6 +258,7 @@ class MainActivity : ComponentActivity() {
                                             if (canAutoStart) model.startVoiceCapture()
                                         },
                                         onLaunch = { model.launchReset(); launchOpen = true },
+                                        onMemory = { screen = Screen.MEMORY },
                                     )
                                 }
                             }
@@ -398,7 +400,8 @@ class MainActivity : ComponentActivity() {
         if (confirming) return
         confirming = true
         BiometricGate.confirm(
-            this, getString(R.string.launch_confirm_title), com.coucou.android.core.LaunchFlow.summary(project, prompt), getString(R.string.msg_need_lock),
+            this, getString(if (model.launchAgentsOffered) R.string.launch_confirm_title_any else R.string.launch_confirm_title),
+            com.coucou.android.core.LaunchFlow.summary(project, prompt, model.launchAgent), getString(R.string.msg_need_lock),
             onSuccess = { confirming = false; model.launchSend(project.id, prompt) },
             onFail = { confirming = false; if (it.isNotBlank()) model.message = it },
         )
@@ -424,6 +427,7 @@ internal fun Home(
     onChat: () -> Unit,
     onVoice: () -> Unit,
     onLaunch: () -> Unit,
+    onMemory: () -> Unit,
 ) {
     val engines = remember { HashMap<String, MochiEngine>() }
     val miniEngines = remember { HashMap<String, MochiEngine>() }
@@ -460,6 +464,8 @@ internal fun Home(
     val pair = HomePanel.link(model.isPaired, model.mode == Mode.DEMO, hasApproval = model.approvals.isNotEmpty())
     // Items, in order: the hero, [message], then the other agents, ask, recent.
     val others = HomePanel.others(model.sessions, focus)
+    val party = model.partyDue(com.coucou.android.ui.reducedMotion())
+    Box(Modifier.fillMaxSize()) {
     LazyColumn(
         state = listState,
         modifier = Modifier.fillMaxSize(),
@@ -543,6 +549,12 @@ internal fun Home(
         }
 
         if (model.recap != null) item { Box(Modifier.padding(horizontal = Gutter)) { RecapPanel(model.recap) } }
+        if (party == null) model.yearRecap?.let { totals ->
+            item { Box(Modifier.padding(horizontal = Gutter)) { com.coucou.android.ui.YearRecapCard(totals, nameOf = { model.agentName(it) }) { model.dismissYearRecap() } } }
+        }
+        if (model.mode == Mode.PAIRED && model.memoryOffered) {
+            item { Box(Modifier.padding(horizontal = Gutter)) { com.coucou.android.ui.MemoryRow(onMemory) } }
+        }
         if (model.usage != null) item { Box(Modifier.padding(horizontal = Gutter)) { UsagePanel(model.usage) } }
         if (model.services.isNotEmpty()) item { Box(Modifier.padding(horizontal = Gutter)) { ServicesPanel(model.services) } }
         item { Box(Modifier.padding(horizontal = Gutter)) { RecentPanel(model.decisions, onHistory) } }
@@ -552,7 +564,10 @@ internal fun Home(
         item { Spacer(Modifier.height(Gutter)) }
     }
     // After the list, so it draws over it.
+    if (model.winterOn()) com.coucou.android.ui.WinterSnow(Modifier.fillMaxSize())
+    if (party != null) com.coucou.android.ui.PartyOverlay(party) { model.partyDone() }
     if (addressOpen) AddressSheet(model) { addressOpen = false }
+    }
 }
 
 private const val HOME_KEY = "home"

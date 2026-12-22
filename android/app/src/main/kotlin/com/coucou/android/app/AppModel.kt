@@ -675,6 +675,9 @@ class AppModel(private val context: Context) : LinkListener {
         sounds.volume = settings.volume
     }
 
+    private val yearLedger = com.coucou.android.core.YearRecapLedger(YearRecapStore(context))
+    var yearRecap by mutableStateOf<com.coucou.android.core.YearTotals?>(null); private set
+
     init {
         applySound()
         notifier.applyApprovalSettings(settings.vibration, settings.keepScreenOff)
@@ -682,6 +685,8 @@ class AppModel(private val context: Context) : LinkListener {
         watchDnd()
         spoken.setEnabled(settings.spokenAlerts)
         activeExecutionMode = settings.voiceExecutionMode.id
+        yearLedger.start()
+        yearRecap = yearLedger.due()
     }
 
     /** What the computer says Mochi wears ("auto" or an outfit); the last one it told, kept for when it is away. */
@@ -692,13 +697,38 @@ class AppModel(private val context: Context) : LinkListener {
     val outfitSelection: String
         get() = com.coucou.android.mochi.outfit.Wardrobe.choose(settings.outfit, computerOutfit)
 
-    /** What Mochi wears today ("auto" resolved with the phone's calendar). */
+    /** What Mochi wears today ("auto" resolved with the phone's calendar, plus optional winter scarf). */
     fun dress(today: java.time.LocalDate = java.time.LocalDate.now()): com.coucou.android.mochi.outfit.Outfit =
-        com.coucou.android.mochi.outfit.Wardrobe.resolve(outfitSelection, today)
+        com.coucou.android.mochi.outfit.Wardrobe.winterOutfit(outfitSelection, today, winterOn(today))
 
     /** What Mochi wears today as an outfit ID or `skin:<id>` selection ("auto" resolved seasonally). */
-    fun dressSelection(today: java.time.LocalDate = java.time.LocalDate.now()): String =
-        com.coucou.android.mochi.outfit.Wardrobe.resolveSelection(outfitSelection, today)
+    fun dressSelection(today: java.time.LocalDate = java.time.LocalDate.now()): String = when {
+        outfitSelection == com.coucou.android.mochi.outfit.Wardrobe.AUTO ->
+            com.coucou.android.mochi.outfit.Wardrobe.winterOutfit(outfitSelection, today, winterOn(today)).id
+        com.coucou.android.mochi.outfit.Skins.isSkinSelection(outfitSelection) -> outfitSelection
+        else -> com.coucou.android.mochi.outfit.Wardrobe.outfitOf(outfitSelection).id
+    }
+
+    // ── Optional seasonal themes (winter snow, festive greeting) & local year recap ──
+
+    fun winterOn(today: java.time.LocalDate = java.time.LocalDate.now()): Boolean =
+        com.coucou.android.core.WinterSeason.shows(settings.winterTheme, today)
+
+    private var partyShownDay by mutableStateOf(kv.getString("party_shown_day", ""))
+
+    fun partyDue(reducedMotion: Boolean, now: java.time.LocalDateTime = java.time.LocalDateTime.now()): com.coucou.android.core.PartyTime.Kind? =
+        com.coucou.android.core.PartyTime.shows(settings.party, reducedMotion, now, partyShownDay)
+
+    fun partyDone(today: java.time.LocalDate = java.time.LocalDate.now()) {
+        val day = com.coucou.android.core.PartyTime.dayKey(today)
+        partyShownDay = day
+        kv.put("party_shown_day", day)
+    }
+
+    fun dismissYearRecap() {
+        yearRecap?.let { yearLedger.dismiss(it.year) }
+        yearRecap = null
+    }
 
     /** Sends a wardrobe selection back to the connected computer when `prefs` is offered. */
     fun syncOutfitToComputer(selection: String = outfitSelection): Boolean {
@@ -717,6 +747,7 @@ class AppModel(private val context: Context) : LinkListener {
 
     fun recordDecision(d: Decision) {
         decisionLog.add(d)
+        if (mode == Mode.PAIRED) yearLedger.decision(d.allowed)
         decisions = decisionLog.all()
     }
 
@@ -815,6 +846,12 @@ class AppModel(private val context: Context) : LinkListener {
 
     /** The computer lets this phone start sessions right now (its switch is on and we are connected). */
     var launchOffered by mutableStateOf(false); private set
+    /** The computer also offers picking which agent to start (`launchAgents`). */
+    var launchAgentsOffered by mutableStateOf(false); private set
+    /** The agents the picker lists: what the computer said, in the app's order. */
+    var launchAgents by mutableStateOf(com.coucou.android.core.PhoneAgent.entries.toList()); private set
+    /** The agent picked in the launch sheet; Claude Code by default. */
+    var launchAgent by mutableStateOf(com.coucou.android.core.PhoneAgent.CLAUDE)
     /** The projects the computer offers: folder names and its own ids, never a path. Held in memory only. */
     var launchProjects by mutableStateOf<List<com.coucou.android.link.LaunchProject>>(emptyList()); private set
     /** What became of the request that was sent. Nothing about it is stored or logged. */
@@ -834,9 +871,13 @@ class AppModel(private val context: Context) : LinkListener {
         if (launchOutcome is com.coucou.android.core.LaunchOutcome.Sending) return
         val (project, text) = com.coucou.android.core.LaunchFlow.request(launchProjects, projectId, prompt) ?: return
         val id = com.coucou.android.core.LaunchFlow.newId(launchRandom)
+        val agent = when (val c = com.coucou.android.core.PhoneAgent.wire(launchAgentsOffered, launchAgents, launchAgent)) {
+            is com.coucou.android.core.PhoneAgent.Choice.Send -> c.agent
+            com.coucou.android.core.PhoneAgent.Choice.Refused -> { launchOutcome = com.coucou.android.core.LaunchOutcome.NotSent; return }
+        }
         main.removeCallbacks(launchTimeout)
-        if (link?.launch(id, project.id, text) == true) {
-            launchOutcome = com.coucou.android.core.LaunchOutcome.Sending(id, project.name)
+        if (link?.launch(id, project.id, text, agent) == true) {
+            launchOutcome = com.coucou.android.core.LaunchOutcome.Sending(id, project.name, launchAgent)
             main.postDelayed(launchTimeout, com.coucou.android.core.LaunchFlow.ANSWER_WAIT_MS)
         } else {
             launchOutcome = com.coucou.android.core.LaunchOutcome.NotSent
@@ -852,6 +893,52 @@ class AppModel(private val context: Context) : LinkListener {
         main.post { launchProjects = projects }
     }
 
+    override fun onLaunchAgents(agents: List<String>?) {
+        main.post {
+            launchAgents = agents?.let { com.coucou.android.core.PhoneAgent.known(it) } ?: com.coucou.android.core.PhoneAgent.entries.toList()
+            if (launchAgent !in launchAgents) launchAgent = com.coucou.android.core.PhoneAgent.CLAUDE
+        }
+    }
+
+    // ── Searching the computer's memory (cap `memory`; in memory only) ──
+
+    var memoryOffered by mutableStateOf(false); private set
+    var memoryState by mutableStateOf<com.coucou.android.core.MemoryState>(com.coucou.android.core.MemoryState.Idle); private set
+    private val memoryRandom = java.security.SecureRandom()
+    private val memoryTimeout = Runnable { memoryState = com.coucou.android.core.MemoryFlow.onSilence(memoryState) }
+
+    fun memorySearch(query: String) {
+        val words = com.coucou.android.core.MemoryFlow.clean(query)
+        if (!com.coucou.android.core.MemoryFlow.canSearch(linkState == LinkState.CONNECTED, memoryOffered, words, memoryState)) return
+        val id = com.coucou.android.core.MemoryFlow.newId(memoryRandom)
+        main.removeCallbacks(memoryTimeout)
+        if (link?.memorySearch(id, words) == true) {
+            memoryState = com.coucou.android.core.MemoryState.Searching(id)
+            main.postDelayed(memoryTimeout, com.coucou.android.core.MemoryFlow.ANSWER_WAIT_MS)
+        } else {
+            memoryState = com.coucou.android.core.MemoryState.Failed(com.coucou.android.core.MemoryProblem.NOT_SENT)
+        }
+    }
+
+    fun memoryClear() {
+        main.removeCallbacks(memoryTimeout)
+        memoryState = com.coucou.android.core.MemoryState.Idle
+    }
+
+    override fun onMemoryResults(id: String, ok: Boolean, items: List<com.coucou.android.link.MemoryItem>, error: String?) {
+        main.post {
+            val next = com.coucou.android.core.MemoryFlow.onResults(memoryState, id, ok, items, error)
+            if (next != memoryState) main.removeCallbacks(memoryTimeout)
+            memoryState = next
+        }
+    }
+
+    private fun memoryLinkLost() {
+        memoryOffered = false
+        main.removeCallbacks(memoryTimeout)
+        memoryState = com.coucou.android.core.MemoryFlow.onSilence(memoryState)
+    }
+
     override fun onLaunchResult(id: String, ok: Boolean, reason: String) {
         main.post {
             val next = com.coucou.android.core.LaunchFlow.onResult(launchOutcome, id, ok, reason)
@@ -862,6 +949,9 @@ class AppModel(private val context: Context) : LinkListener {
 
     private fun launchLinkLost() {
         launchOffered = false
+        launchAgentsOffered = false
+        launchAgents = com.coucou.android.core.PhoneAgent.entries.toList()
+        launchAgent = com.coucou.android.core.PhoneAgent.CLAUDE
         launchProjects = emptyList()
         main.removeCallbacks(launchTimeout)
         launchOutcome = com.coucou.android.core.LaunchFlow.onSilence(launchOutcome)
@@ -869,6 +959,7 @@ class AppModel(private val context: Context) : LinkListener {
 
     private fun chatLinkLost() {
         launchLinkLost()
+        memoryLinkLost()
         detailsOffered = false
         chatOffered = false
         chatModels = emptyList()
@@ -918,6 +1009,7 @@ class AppModel(private val context: Context) : LinkListener {
                 approvals.firstOrNull { it.fingerprint == spec.fingerprint }
                     ?.let { notifier.showApproval(it, agentName(it.pillId), OverlayPolicy.ApprovalAlert.QUIET) }
             IslandPlan.Shade.ONGOING -> Unit // the ongoing notification already says who is working
+            IslandPlan.Shade.NONE -> Unit
         }
     }
 
@@ -1138,6 +1230,11 @@ class AppModel(private val context: Context) : LinkListener {
         batteryTick // read so a change of the setting redraws Home
         return BatteryHint.shouldShow(mode == Mode.PAIRED, health, power?.isIgnoringBatteryOptimizations(context.packageName) == true, batterySnoozedAt, System.currentTimeMillis())
     }
+    /** Settings card: offered to every paired phone Android still restricts. */
+    val batteryOfferVisible: Boolean get() {
+        batteryTick
+        return BatteryHint.shouldOffer(mode == Mode.PAIRED, power?.isIgnoringBatteryOptimizations(context.packageName) == true, batterySnoozedAt, System.currentTimeMillis())
+    }
     val batterySteps: List<String> get() = BatteryHint.steps(BatteryHint.isSamsung(Build.MANUFACTURER))
     /** The user may have changed the setting in Android's screen: look again when the app comes back. */
     fun refreshBattery() { batteryTick++ }
@@ -1331,10 +1428,18 @@ class AppModel(private val context: Context) : LinkListener {
             detailsOffered = Protocol.CAP_DETAILS in caps
             diffsOffered = Protocol.CAP_DIFFS in caps
             launchOffered = Protocol.CAP_LAUNCH in caps
+            launchAgentsOffered = launchOffered && Protocol.CAP_LAUNCH_AGENTS in caps
+            memoryOffered = Protocol.CAP_MEMORY in caps
             prefsOffered = Protocol.CAP_PREFS in caps
             roomOffered = Protocol.CAP_ROOM in caps
             voiceOffered = Protocol.CAP_VOICE in caps
-            if (!launchOffered) launchProjects = emptyList()
+            if (!launchOffered) {
+                launchProjects = emptyList()
+                launchAgentsOffered = false
+                launchAgents = com.coucou.android.core.PhoneAgent.entries.toList()
+                launchAgent = com.coucou.android.core.PhoneAgent.CLAUDE
+            }
+            if (!memoryOffered) memoryClear()
             if (Protocol.CAP_USAGE !in caps) usage = null
             if (Protocol.CAP_RECAP !in caps) recap = null
             if (!roomOffered) roomSnapshot = null
@@ -1403,7 +1508,7 @@ class AppModel(private val context: Context) : LinkListener {
             for (s in reconciled) {
                 val prev = lastState.put(s.pillId, s.state)
                 // A task just finished (not one already finished when the link came back), on a real computer: the demo loops and never counts.
-                if (mode == Mode.PAIRED && prev != null && prev != BotState.FINISHED && s.state == BotState.FINISHED) todayCounter.increment()
+                if (mode == Mode.PAIRED && prev != null && prev != BotState.FINISHED && s.state == BotState.FINISHED) { todayCounter.increment(); yearLedger.taskFinished(s.pillId) }
                 val name = agentName(s.pillId)
                 val sound = com.coucou.android.mochi.MochiConst.STATE_SOUND[s.state]
                 if (sound != null && StatusPolicy.stateSoundWanted(prev, s.state, settings)) sounds.play(sound)

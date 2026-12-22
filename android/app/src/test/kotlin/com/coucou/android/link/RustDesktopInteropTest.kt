@@ -373,7 +373,7 @@ class RustDesktopInteropTest {
         val old = Rec()
         val oldClient = chatClient(info, old, caps = emptyList())
         try {
-            assertEquals(setOf("prefs", "drop", "room", "launch"), rec.allCaps.poll(15, TimeUnit.SECONDS))
+            assertEquals(setOf("prefs", "drop", "room", "launch", "launchAgents"), rec.allCaps.poll(15, TimeUnit.SECONDS))
             val list = rec.projects.poll(10, TimeUnit.SECONDS)!!
             // The computer published two full paths: only their folder names arrive, with ids that are not paths.
             assertEquals(listOf("coucou", "site"), list.map { it.name })

@@ -203,6 +203,7 @@ class ScreenshotQaTest {
                 onChat = {},
                 onVoice = {},
                 onLaunch = {},
+                onMemory = {},
             )
         }
     }

@@ -39,6 +39,7 @@ fun MochiView(engine: MochiEngine, modifier: Modifier = Modifier) {
                 }
                 androidx.compose.runtime.withFrameNanos { ns ->
                     val dt = if (last == 0L) 1.0 / 60 else ((ns - last) / 1e9).coerceIn(0.0, 0.1)
+                    if (last != 0L && !com.coucou.android.core.FramePolicy.shouldDraw(dt)) return@withFrameNanos
                     last = ns
                     engine.update(dt)
                     frame.longValue = ns

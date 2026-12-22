@@ -36,6 +36,7 @@ import com.coucou.android.core.IconKind
 import com.coucou.android.core.LaunchAvailability
 import com.coucou.android.core.LaunchFlow
 import com.coucou.android.core.LaunchOutcome
+import com.coucou.android.core.PhoneAgent
 import com.coucou.android.core.Spacing
 import com.coucou.android.core.Tokens
 import com.coucou.android.core.TypeScale
@@ -73,7 +74,13 @@ fun LaunchSheet(model: AppModel, onDismiss: () -> Unit, onSend: (LaunchProject, 
         }
         val outcome = model.launchOutcome
         if (outcome is LaunchOutcome.Sent) {
-            Text(stringResource(R.string.launch_sent, outcome.project), Modifier.padding(top = 12.dp, bottom = 16.dp), style = TypeScale.BODY.style(white))
+            val other = outcome.agent?.takeIf { it != PhoneAgent.CLAUDE }
+            Text(
+                if (other != null) stringResource(R.string.launch_sent_agent, outcome.project, other.displayName)
+                else stringResource(R.string.launch_sent, outcome.project),
+                Modifier.padding(top = 12.dp, bottom = 16.dp),
+                style = TypeScale.BODY.style(white),
+            )
             PillButton(stringResource(R.string.question_ok), onDismiss, Modifier.fillMaxWidth(), PillKind.PRIMARY, onDark = true)
             return@BottomSheetHost
         }
@@ -100,6 +107,12 @@ fun LaunchSheet(model: AppModel, onDismiss: () -> Unit, onSend: (LaunchProject, 
         val projects = model.launchProjects
         val picked = LaunchFlow.pick(projects, chosen)
         val sending = outcome is LaunchOutcome.Sending
+        if (model.launchAgentsOffered && model.launchAgents.size > 1) {
+            Text(stringResource(R.string.launch_agent_choose), Modifier.padding(top = 14.dp, bottom = 8.dp), style = TypeScale.LABEL.style(dim))
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                for (a in model.launchAgents) ProjectRow(a.displayName, selected = a == model.launchAgent, enabled = !sending) { model.launchAgent = a }
+            }
+        }
         Text(stringResource(R.string.launch_choose), Modifier.padding(top = 14.dp, bottom = 8.dp), style = TypeScale.LABEL.style(dim))
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             for (p in projects) ProjectRow(p.name, selected = p.id == picked?.id, enabled = !sending) { chosen = p.id }
@@ -107,7 +120,7 @@ fun LaunchSheet(model: AppModel, onDismiss: () -> Unit, onSend: (LaunchProject, 
         CoucouTextField(
             value = text,
             onValueChange = { if (!sending) text = it },
-            placeholder = stringResource(R.string.launch_prompt_hint),
+            placeholder = stringResource(if (model.launchAgentsOffered && model.launchAgent != PhoneAgent.CLAUDE) R.string.launch_prompt_hint_any else R.string.launch_prompt_hint),
             modifier = Modifier.fillMaxWidth().padding(top = 14.dp),
             singleLine = false,
             maxLines = 6,

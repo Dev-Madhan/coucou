@@ -5,8 +5,8 @@
 
 import { Bridge, onEvent } from "../core/bridge";
 import {
-  DEFAULT_PORT, DEFAULT_URLS, WHATSAPP_GREEN, WHATSAPP_ID, installError, installStepLabel, isInstalling, linkColor,
-  linkLabel, showsLinkState, testResultLabel, webhookLine, type WaSettingsView,
+  DEFAULT_PORT, DEFAULT_URLS, WHATSAPP_GREEN, WHATSAPP_ID, canRetry, installError, installStepLabel, isInstalling,
+  linkColor, linkDetail, linkLabel, showsLinkState, testResultLabel, webhookLine, type WaSettingsView,
 } from "../core/whatsapp";
 import { h, svg } from "../views/dom";
 import { t } from "../i18n/i18n";
@@ -310,14 +310,25 @@ export function whatsappSection(host: WhatsAppSettingsHost): HTMLElement {
   function linkState(v: WaSettingsView): HTMLElement[] {
     const out: HTMLElement[] = [];
     const text = v.link.state === "connected" && v.me ? t("Connected as {number}", { number: v.me }) : linkLabel(v.link);
-    const panelChildren: HTMLElement[] = [
-      h(
-        "div",
-        { class: "wa-link-head" },
-        h("i", { class: "dot", style: `background:${linkColor(v.link)}` }),
-        h("span", { class: "wa-link-title", text }),
-      ),
+    const headChildren: HTMLElement[] = [
+      h("i", { class: "dot", style: `background:${linkColor(v.link)}` }),
+      h("span", { class: "wa-link-title", text, style: "flex:1" }),
     ];
+    if (canRetry(v.link)) {
+      headChildren.push(
+        h("button", {
+          type: "button",
+          class: "wa-btn",
+          text: t("Retry"),
+          onclick: () => void Bridge.whatsappRetry(),
+        }),
+      );
+    }
+    const panelChildren: HTMLElement[] = [h("div", { class: "wa-link-head" }, ...headChildren)];
+    const detail = linkDetail(v.link);
+    if (detail) {
+      panelChildren.push(h("div", { class: "wa-link-sub", text: detail }));
+    }
     if (v.link.state === "connected") {
       panelChildren.push(h("div", { class: "wa-link-sub", text: webhookLine(v.webhook) }));
     }

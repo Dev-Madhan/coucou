@@ -80,8 +80,10 @@ pub fn parse_webhook(kind: Kind, body: &[u8], me: Option<&str>) -> Option<Webhoo
     })
 }
 
-/// `{"event":"message","device_id":"<own JID>","payload":{id, chat_id, from, from_name,
-/// sender_display_name, timestamp (RFC3339), is_from_me, body, image|video|audio|document|…}}`
+/// `{"event":"message","device_id":"coucou","device_jid":"<own JID>","payload":{id, chat_id, from,
+/// from_name, sender_display_name, timestamp (RFC3339), is_from_me, body, image|video|audio|document|…}}`
+/// Note: GOWA v9 carried the account JID in `device_id`; v10 moved it to `device_jid` and put the
+/// REST device id in `device_id`.
 fn parse_gowa(json: &Value, me: Option<&str>) -> WebhookEvent {
     if json.get("event").and_then(Value::as_str) != Some("message") {
         return WebhookEvent::Ignored;
@@ -90,7 +92,10 @@ fn parse_gowa(json: &Value, me: Option<&str>) -> WebhookEvent {
     let (Some(id), Some(chat)) = (text(p.get("id")), text(p.get("chat_id"))) else { return WebhookEvent::Ignored };
     let from = text(p.get("from")).unwrap_or_else(|| chat.clone());
     let body = p.get("body").and_then(Value::as_str).unwrap_or("").to_string();
-    let mine = me.map(str::to_string).or_else(|| text(json.get("device_id")));
+    let mine = me
+        .map(str::to_string)
+        .or_else(|| text(json.get("device_jid")))
+        .or_else(|| text(json.get("device_id")).filter(|s| s.contains('@')));
     let mut m = Message::new(&id, &chat, &from, &body, rfc3339_ms(p.get("timestamp").and_then(Value::as_str)).unwrap_or_else(now_ms));
     m.sender_name = text(p.get("sender_display_name")).or_else(|| text(p.get("from_name"))).unwrap_or_default();
     m.media = gowa_media(p);
@@ -180,8 +185,12 @@ pub enum Link {
     Connected,
     /// Waiting for the QR to be scanned.
     NeedsQr,
-    /// Logged in but offline, starting, or anything in between.
+    /// Starting, authenticating, or anything in between.
     Connecting,
+    /// Reconnecting an existing logged-in session.
+    Reconnecting,
+    /// Logged in previously, currently disconnected.
+    Disconnected,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -199,20 +208,134 @@ pub mod gowa {
         serde_json::from_slice::<Value>(data).ok()?.get("results").cloned()
     }
 
-    /// `GET /devices` → `results: [{id, phone_number, display_name, state, jid, created_at}]`.
-    /// The device Coucou uses: a logged-in one first, else the first one.
-    pub fn device(data: &[u8]) -> Option<(String, Status)> {
-        let list = results(data)?;
-        let list = list.as_array()?;
-        let pick = list.iter().find(|d| d.get("state").and_then(Value::as_str) == Some("logged_in")).or(list.first())?;
-        let id = text(pick.get("id"))?;
-        let jid = text(pick.get("jid"));
-        let link = match pick.get("state").and_then(Value::as_str) {
-            Some("logged_in") => Link::Connected,
+    /// One registered device from `GET /devices`.
+    #[derive(Clone, Debug, PartialEq, Eq)]
+    pub struct Device {
+        pub id: String,
+        pub state: String,
+        pub jid: Option<String>,
+        pub phone_number: Option<String>,
+        pub display_name: Option<String>,
+    }
+
+    /// One page returned by `GET /devices`. Supports both GOWA v9 (`results: [...]`) and GOWA v10
+    /// (`results: { data: [...], pagination: { limit, offset, total } }`).
+    #[derive(Clone, Debug, PartialEq, Eq)]
+    pub struct DevicePage {
+        pub items: Vec<Device>,
+        pub total: Option<usize>,
+    }
+
+    /// Response of `GET /devices/{id}/status` in GOWA v10.
+    #[derive(Clone, Debug, PartialEq, Eq)]
+    pub struct DeviceStatus {
+        pub device_id: Option<String>,
+        pub is_connected: bool,
+        pub is_logged_in: bool,
+        pub jid: Option<String>,
+    }
+
+    fn parse_device(d: &Value) -> Option<Device> {
+        Some(Device {
+            id: text(d.get("id"))?,
+            state: d.get("state").and_then(Value::as_str).unwrap_or("").to_string(),
+            jid: text(d.get("jid")),
+            phone_number: text(d.get("phone_number")),
+            display_name: text(d.get("display_name")),
+        })
+    }
+
+    /// Parses `GET /devices` into a `DevicePage`. Returns `None` on an unrecognized schema so callers
+    /// never mistake an API compatibility mismatch for an empty device list.
+    pub fn devices_page(data: &[u8]) -> Option<DevicePage> {
+        let r = results(data)?;
+        if let Some(arr) = r.as_array() {
+            return Some(DevicePage {
+                items: arr.iter().filter_map(parse_device).collect(),
+                total: Some(arr.len()),
+            });
+        }
+        let obj = r.as_object()?;
+        let arr = obj.get("data")?.as_array()?;
+        let total = obj
+            .get("pagination")
+            .and_then(|p| p.get("total"))
+            .and_then(Value::as_u64)
+            .map(|n| n as usize);
+        Some(DevicePage {
+            items: arr.iter().filter_map(parse_device).collect(),
+            total,
+        })
+    }
+
+    /// Picks the device belonging to this Coucou installation:
+    /// 1) cached preferred id if logged in, 2) `"coucou"` if logged in, 3) any logged-in device,
+    /// 4) cached preferred id, 5) `"coucou"`, 6) first device in the list.
+    pub fn select_device<'a>(list: &'a [Device], preferred_id: Option<&str>) -> Option<&'a Device> {
+        let is_in = |d: &Device| d.state == "logged_in";
+        list.iter()
+            .find(|d| preferred_id.is_some_and(|p| d.id == p) && is_in(d))
+            .or_else(|| list.iter().find(|d| d.id == "coucou" && is_in(d)))
+            .or_else(|| list.iter().find(|d| is_in(d)))
+            .or_else(|| preferred_id.and_then(|p| list.iter().find(|d| d.id == p)))
+            .or_else(|| list.iter().find(|d| d.id == "coucou"))
+            .or_else(|| list.first())
+    }
+
+    /// Fallback status mapping from a `/devices` list entry when `/devices/{id}/status` is absent.
+    pub fn status_from_device_fields(state: Option<&str>, jid: Option<String>) -> Status {
+        let link = match state.unwrap_or("") {
+            "logged_in" => Link::Connected,
+            "connecting" | "initializing" | "reconnecting" => Link::Connecting,
             _ if jid.is_none() => Link::NeedsQr,
-            _ => Link::Connecting,
+            _ => Link::Disconnected,
         };
-        Some((id, Status { link, me: jid }))
+        Status { link, me: jid }
+    }
+
+    /// `GET /devices` → `(id, status)` for either GOWA v9 (`results: [...]`) or v10 (`results: {data, pagination}`).
+    pub fn device(data: &[u8]) -> Option<(String, Status)> {
+        let page = devices_page(data)?;
+        let pick = select_device(&page.items, None)?;
+        Some((pick.id.clone(), status_from_device_fields(Some(&pick.state), pick.jid.clone())))
+    }
+
+    /// Parses `GET /devices/{id}/status` → `{results: {device_id, is_connected, is_logged_in, jid}}`.
+    pub fn device_status(data: &[u8]) -> Option<DeviceStatus> {
+        let r = results(data)?;
+        let obj = r.as_object()?;
+        Some(DeviceStatus {
+            device_id: text(obj.get("device_id")),
+            is_connected: obj.get("is_connected").and_then(Value::as_bool)?,
+            is_logged_in: obj.get("is_logged_in").and_then(Value::as_bool)?,
+            jid: text(obj.get("jid")),
+        })
+    }
+
+    /// Maps `/devices/{id}/status` flags + optional list `state` to Coucou's verified `Status`.
+    pub fn status_from_device_status(ds: &DeviceStatus, list_state: Option<&str>) -> Status {
+        if ds.is_logged_in && ds.is_connected {
+            Status { link: Link::Connected, me: ds.jid.clone() }
+        } else if ds.is_logged_in {
+            Status { link: Link::Disconnected, me: ds.jid.clone() }
+        } else if matches!(list_state, Some("connecting" | "initializing" | "reconnecting")) {
+            Status { link: Link::Connecting, me: None }
+        } else {
+            Status { link: Link::NeedsQr, me: None }
+        }
+    }
+
+    /// True when an HTTP response to `GET /devices` came from a real GOWA server (either `200` with
+    /// GOWA's envelope, or `401` with GOWA's JSON `code`), so we don't mistake another app on the
+    /// same port for GOWA.
+    pub fn probe_ok(status_code: u16, body: &[u8]) -> bool {
+        let Ok(v) = serde_json::from_slice::<Value>(body) else { return false };
+        let has_code = v.get("code").and_then(Value::as_str).is_some_and(|s| !s.is_empty());
+        match status_code {
+            200 => has_code && v.get("results").is_some(),
+            401 => has_code,
+            _ => false,
+        }
     }
 
     /// `GET /devices/{id}/login` → `results: {device_id, qr_link, qr_duration}`. The PNG's path,
@@ -789,5 +912,53 @@ mod tests {
         assert_eq!(release::binary_entry(&names, "windows", "amd64").map(String::as_str), Some("windows-amd64.exe"));
         let names = vec!["linux-amd64".to_string()];
         assert_eq!(release::binary_entry(&names, "linux", "amd64").map(String::as_str), Some("linux-amd64"));
+    }
+
+    #[test]
+    fn gowa_v10_paginated_devices_status_and_webhooks() {
+        // Real GOWA v10.8.0 paginated /devices shape.
+        let v10 = br#"{"code":"SUCCESS","message":"List devices","results":{"data":[{"id":"coucou","display_name":"Coucou","state":"disconnected","created_at":"11/14/2026 16:17:47"}],"pagination":{"limit":0,"offset":0,"total":1}}}"#;
+        let page = gowa::devices_page(v10).expect("v10 paginated devices must parse");
+        assert_eq!(page.total, Some(1));
+        assert_eq!(page.items.len(), 1);
+        assert_eq!(page.items[0].id, "coucou");
+        assert_eq!(gowa::device(v10), Some(("coucou".into(), Status { link: Link::NeedsQr, me: None })));
+
+        // Unknown /devices schema returns None (never confused with an empty list).
+        let weird = br#"{"code":"SUCCESS","results":{"unexpected":true}}"#;
+        assert_eq!(gowa::devices_page(weird), None);
+
+        // Selection priority prefers preferred/coucou logged_in over others.
+        let devs = vec![
+            gowa::Device { id: "other".into(), state: "logged_in".into(), jid: Some("1@s.whatsapp.net".into()), phone_number: None, display_name: None },
+            gowa::Device { id: "coucou".into(), state: "disconnected".into(), jid: None, phone_number: None, display_name: None },
+        ];
+        assert_eq!(gowa::select_device(&devs, None).unwrap().id, "other");
+        let devs2 = vec![
+            gowa::Device { id: "other".into(), state: "disconnected".into(), jid: None, phone_number: None, display_name: None },
+            gowa::Device { id: "coucou".into(), state: "disconnected".into(), jid: None, phone_number: None, display_name: None },
+        ];
+        assert_eq!(gowa::select_device(&devs2, None).unwrap().id, "coucou");
+        assert_eq!(gowa::select_device(&devs2, Some("other")).unwrap().id, "other");
+
+        // GET /devices/{id}/status verification.
+        let s_ok = br#"{"code":"SUCCESS","results":{"device_id":"coucou","is_connected":true,"is_logged_in":true,"jid":"628123456789@s.whatsapp.net","is_business":false}}"#;
+        let ds = gowa::device_status(s_ok).unwrap();
+        assert_eq!(gowa::status_from_device_status(&ds, None), Status { link: Link::Connected, me: Some("628123456789@s.whatsapp.net".into()) });
+        let s_disc = br#"{"code":"SUCCESS","results":{"device_id":"coucou","is_connected":false,"is_logged_in":true,"jid":"628123456789@s.whatsapp.net"}}"#;
+        assert_eq!(gowa::status_from_device_status(&gowa::device_status(s_disc).unwrap(), Some("logged_in")).link, Link::Disconnected);
+        let s_qr = br#"{"code":"SUCCESS","results":{"device_id":"coucou","is_connected":false,"is_logged_in":false,"jid":""}}"#;
+        assert_eq!(gowa::status_from_device_status(&gowa::device_status(s_qr).unwrap(), Some("disconnected")), Status { link: Link::NeedsQr, me: None });
+
+        // GOWA v10 webhook separates REST device_id from account device_jid.
+        let v10_hook = r#"{"event":"message","device_id":"coucou","device_jid":"628987654321@s.whatsapp.net","payload":{"id":"G10","chat_id":"120363402106000001@g.us","from":"628123456789@s.whatsapp.net","from_name":"John","timestamp":"2025-07-13T11:05:51Z","is_from_me":false,"body":"@628987654321 ping"}}"#;
+        let m = message(Kind::Gowa, v10_hook, None);
+        assert!(m.mentions_me, "device_jid must drive mention detection in GOWA v10");
+
+        // Probe verification distinguishes GOWA from unrelated HTTP responses.
+        assert!(gowa::probe_ok(200, v10));
+        assert!(gowa::probe_ok(401, br#"{"code":"UNAUTHORIZED","message":"auth required"}"#));
+        assert!(!gowa::probe_ok(200, b"<html>Hello</html>"));
+        assert!(!gowa::probe_ok(404, br#"{"code":"NOT_FOUND"}"#));
     }
 }

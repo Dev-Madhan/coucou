@@ -38,7 +38,24 @@ export interface WaConversation {
 }
 
 export type WaLink =
-  | { state: "off" | "badUrl" | "connecting" | "needsQr" | "connected" | "unreachable" | "unauthorized" }
+  | {
+    state:
+      | "off"
+      | "badUrl"
+      | "starting"
+      | "gatewayReady"
+      | "checkingDevice"
+      | "connecting"
+      | "reconnecting"
+      | "disconnected"
+      | "needsQr"
+      | "connected"
+      | "unreachable"
+      | "unauthorized"
+      | "deviceConflict";
+  }
+  | { state: "incompatibleApi"; detail: string }
+  | { state: "portConflict"; port: number }
   | { state: "failed"; detail: string };
 
 export type WaSendError =
@@ -127,7 +144,7 @@ export interface WaSettingsView {
 }
 
 export type WaTestResult =
-  | { result: "needsQr" | "connecting" | "badUrl" | "unreachable" | "unauthorized" }
+  | { result: "needsQr" | "connecting" | "disconnected" | "badUrl" | "unreachable" | "unauthorized" }
   | { result: "connected"; who: string }
   | { result: "refused"; detail: string };
 
@@ -210,20 +227,62 @@ export function linkLabel(link: WaLink): string {
   switch (link.state) {
     case "off": return t("Turned off in Settings");
     case "badUrl": return t("The gateway URL isn’t valid (http://…)");
+    case "starting": return t("Starting the gateway…");
+    case "gatewayReady": return t("Gateway ready. Checking session…");
+    case "checkingDevice": return t("Checking existing WhatsApp session…");
     case "connecting": return t("Connecting to the gateway…");
+    case "reconnecting": return t("Reconnecting to WhatsApp…");
+    case "disconnected": return t("WhatsApp is disconnected. Click Retry to reconnect.");
     case "needsQr": return t("Scan the QR code in Settings");
     case "connected": return t("Connected");
     case "unreachable": return t("The gateway doesn’t answer: is it running?");
     case "unauthorized": return t("The gateway refuses the credentials");
-    case "failed": return link.detail;
+    case "deviceConflict":
+      return t("An existing Coucou WhatsApp device is already registered, but could not be verified. Click Retry to reconcile.");
+    case "incompatibleApi":
+      return t("This gateway version returned an unexpected response. Click Update or Retry.");
+    case "portConflict":
+      return t("Port {port} is used by another app. Change the gateway port under Advanced.", { port: link.port });
+    case "failed":
+      if (link.detail === "DEVICE_ALREADY_EXISTS") {
+        return t("An existing Coucou WhatsApp device is already registered, but could not be verified. Click Retry to reconcile.");
+      }
+      return link.detail;
   }
+}
+
+/** Sanitized diagnostic code shown quietly under user-facing status text when helpful. */
+export function linkDetail(link: WaLink): string | null {
+  switch (link.state) {
+    case "deviceConflict": return "DEVICE_ALREADY_EXISTS";
+    case "incompatibleApi": return link.detail || null;
+    case "failed": return link.detail === "DEVICE_ALREADY_EXISTS" ? "DEVICE_ALREADY_EXISTS" : null;
+    default: return null;
+  }
+}
+
+/** True when an explicit Retry button can help recover from the current state. */
+export function canRetry(link: WaLink): boolean {
+  return (
+    link.state === "unreachable"
+    || link.state === "unauthorized"
+    || link.state === "disconnected"
+    || link.state === "deviceConflict"
+    || link.state === "incompatibleApi"
+    || link.state === "portConflict"
+    || link.state === "failed"
+  );
 }
 
 /** WhatsAppStatus.dot. */
 export function linkColor(link: WaLink): string {
   switch (link.state) {
     case "connected": return "#22C55E";
+    case "starting":
+    case "gatewayReady":
+    case "checkingDevice":
     case "connecting":
+    case "reconnecting":
     case "needsQr": return "#F5B83D";
     case "off": return "#6B7079";
     default: return "#F4505E";
@@ -307,6 +366,7 @@ export function testResultLabel(r: WaTestResult): string {
     case "connected": return t("Connected as {number}.", { number: r.who });
     case "needsQr": return t("The gateway answers. Scan the QR code below with your phone.");
     case "connecting": return t("The gateway answers and is connecting to WhatsApp…");
+    case "disconnected": return t("The gateway answers, but WhatsApp is disconnected.");
     case "badUrl": return linkLabel({ state: "badUrl" });
     case "unreachable": return linkLabel({ state: "unreachable" });
     case "unauthorized": return linkLabel({ state: "unauthorized" });

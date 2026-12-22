@@ -1471,6 +1471,7 @@ pub fn run() {
             whatsapp::whatsapp_set_options,
             whatsapp::whatsapp_save_gateway,
             whatsapp::whatsapp_test,
+            whatsapp::whatsapp_retry,
             whatsapp::whatsapp_install,
             yandex_music::yandex_music_refresh,
             yandex_music::yandex_music_control,

@@ -54,12 +54,20 @@ pub enum LinkState {
     Off,
     /// The gateway's address can't be used.
     BadUrl,
+    Starting,
+    GatewayReady,
+    CheckingDevice,
     Connecting,
+    Reconnecting,
+    Disconnected,
     /// The gateway runs, WhatsApp isn't linked: the QR is shown in Settings.
     NeedsQr,
     Connected,
     Unreachable,
     Unauthorized,
+    DeviceConflict,
+    IncompatibleApi { detail: String },
+    PortConflict { port: u16 },
     /// The gateway's own error message.
     Failed { detail: String },
 }
@@ -154,6 +162,7 @@ pub enum TestResult {
     Connected { who: String },
     NeedsQr,
     Connecting,
+    Disconnected,
     BadUrl,
     Unreachable,
     Unauthorized,
@@ -189,6 +198,10 @@ struct Ctl {
     /// Failed checks in a row (the gateway down, refusing, unreachable).
     failures: u32,
     down: bool,
+    /// True when the last error is persistent (auth/conflict/incompatible/port): slows polling.
+    persistent_error: bool,
+    /// True after the first status check of the current generation completes.
+    checked_once: bool,
     sending: bool,
     send_error: Option<SendError>,
     install: Step,
@@ -221,6 +234,8 @@ static CTL: LazyLock<Mutex<Ctl>> = LazyLock::new(|| {
         rate: RateLimit::default(),
         failures: 0,
         down: false,
+        persistent_error: false,
+        checked_once: false,
         sending: false,
         send_error: None,
         install: Step::Idle,
@@ -410,7 +425,7 @@ fn settings_changed() {
 
 fn begin() {
     let secret = webhook_secret();
-    let (gen, port, kind) = {
+    let (gen, port, kind, wanted_gowa, binary, url, credential) = {
         let mut c = ctl();
         let kind = c.kind();
         let Some(base) = provider::parse_base(&c.effective_url()) else {
@@ -420,25 +435,57 @@ fn begin() {
             return;
         };
         let credential = crate::secrets::get_internal(CREDENTIAL_KEY);
-        let Ok(provider) = Provider::new(kind, base, credential) else {
+        let Ok(provider) = Provider::new(kind, base, credential.clone()) else {
             c.link = LinkState::Unreachable;
             drop(c);
             changed();
             return;
         };
+        let wanted_gowa = c.prefs.auto_start && kind == Kind::Gowa;
         c.provider = Some(Arc::new(provider));
         c.generation += 1;
-        c.link = LinkState::Connecting;
+        c.link = if wanted_gowa { LinkState::Starting } else { LinkState::CheckingDevice };
         c.secret = secret.clone();
         c.tick = 0;
-        // GOWA started by Coucou when asked to, before the first check.
-        sync_gowa(&c);
-        (c.generation, c.prefs.port, kind)
+        c.persistent_error = false;
+        c.checked_once = false;
+        (c.generation, c.prefs.port, kind, wanted_gowa, c.prefs.gowa_path.clone(), c.effective_url(), credential.unwrap_or_default())
     };
     start_listener(gen, port, kind, secret);
     spawn_ticker(gen);
     changed();
-    refresh();
+    if wanted_gowa {
+        spawn(async move {
+            let outcome = tauri::async_runtime::spawn_blocking(move || {
+                process::sync_checked(true, &binary, &url, &credential)
+            }).await;
+            {
+                let mut c = ctl();
+                if c.generation != gen {
+                    return;
+                }
+                match outcome {
+                    Ok(process::SyncOutcome::PortConflict(port)) => {
+                        c.link = LinkState::PortConflict { port };
+                        c.persistent_error = true;
+                        c.failures = c.failures.saturating_add(1).max(2);
+                        c.down = true;
+                        drop(c);
+                        changed();
+                        return;
+                    }
+                    Ok(process::SyncOutcome::RunningOwned | process::SyncOutcome::ReusedExternal) => {
+                        c.link = LinkState::GatewayReady;
+                    }
+                    _ => {}
+                }
+            }
+            changed();
+            refresh();
+        });
+    } else {
+        refresh();
+    }
 }
 
 /// Stops talking to the gateway. `forget`: the conversations go too.
@@ -461,6 +508,8 @@ fn stop(forget: bool) {
     c.naming.clear();
     c.failures = 0;
     c.down = false;
+    c.persistent_error = false;
+    c.checked_once = false;
     c.sending = false;
     c.send_error = None;
     // Turned off: GOWA goes too. Otherwise begin() keeps it, or restarts it if its settings changed.
@@ -545,12 +594,15 @@ fn on_tick() {
         let mut c = ctl();
         c.tick += 1;
         if c.link != LinkState::Connected {
-            // Refresh status every tick while linking (QR, gateway coming up).
-            // After 12 consecutive failures (≈60 s of unreachable), drop to every 6th tick (≈30 s)
-            // to avoid hammering a gateway that is clearly not running.
-            // poll_now stays false until Connected: we cannot poll messages that haven't been
-            // authenticated yet, but we no longer delay refresh at all during startup.
-            (!(c.failures > 12 && c.tick % 6 != 0), false)
+            // Persistent errors (wrong creds, schema mismatch, port conflict, unresolved device conflict)
+            // wait 60 s between checks rather than hammering the gateway.
+            if c.persistent_error {
+                (c.tick % 12 == 0, false)
+            } else {
+                // Refresh status every tick while linking (QR, gateway coming up).
+                // After 12 consecutive failures, drop to every 6th tick (≈30 s).
+                (!(c.failures > 12 && c.tick % 6 != 0), false)
+            }
         } else {
             // Every minute: health-check still linked? Every 20 s: poll for new messages (fallback
             // when no webhook delivery arrives, e.g. during webhook re-registration after a wake).
@@ -568,15 +620,22 @@ fn on_tick() {
 // ── Status and QR ─────────────────────────────────────────────────────────────
 
 fn refresh() {
-    let (provider, gen) = {
+    let (provider, gen, show_checking) = {
         let mut c = ctl();
         let Some(p) = c.provider.clone() else { return };
-        if c.refreshing {
+        if c.refreshing || c.link == LinkState::Starting {
             return;
         }
         c.refreshing = true;
-        (p, c.generation)
+        let show_checking = !c.checked_once && matches!(c.link, LinkState::GatewayReady);
+        if show_checking {
+            c.link = LinkState::CheckingDevice;
+        }
+        (p, c.generation, show_checking)
     };
+    if show_checking {
+        changed();
+    }
     spawn(async move {
         let result = provider.status().await;
         let (mut register, mut backfill_now, mut ask_qr) = (false, false, false);
@@ -585,11 +644,13 @@ fn refresh() {
             if c.generation != gen {
                 return;
             }
+            c.checked_once = true;
             match result {
                 Ok(status) => {
-                    if c.failures > 0 {
+                    if c.failures > 0 || c.persistent_error {
                         c.failures = 0;
                         c.down = false;
+                        c.persistent_error = false;
                     }
                     c.me = status.me;
                     match status.link {
@@ -614,6 +675,8 @@ fn refresh() {
                             }
                         }
                         Link::Connecting => c.link = LinkState::Connecting,
+                        Link::Reconnecting => c.link = LinkState::Reconnecting,
+                        Link::Disconnected => c.link = LinkState::Disconnected,
                     }
                 }
                 Err(err) => apply(&mut c, err),
@@ -654,17 +717,24 @@ fn apply(c: &mut Ctl, error: WaError) {
         WaError::Unreachable => LinkState::Unreachable,
         WaError::Unauthorized => LinkState::Unauthorized,
         WaError::NotLoggedIn => LinkState::NeedsQr,
+        WaError::DeviceExists => LinkState::DeviceConflict,
+        WaError::IncompatibleApi(detail) => LinkState::IncompatibleApi { detail: detail.clone() },
         WaError::Refused(why) => LinkState::Failed { detail: why.clone() },
     };
     if error == WaError::NotLoggedIn {
+        c.persistent_error = false;
         return;
     }
+    c.persistent_error = matches!(
+        error,
+        WaError::Unauthorized | WaError::DeviceExists | WaError::IncompatibleApi(_)
+    );
     c.failures += 1;
     // Twice in a row (not a gateway still starting): a small red dot on the pill, nothing more.
     if c.failures == 2 {
         c.down = true;
     }
-    // GOWA started by Coucou and gone (crash, killed): started again, once a minute at most.
+    // GOWA started by Coucou and gone (crash, killed): started again with backoff (or reused if already up).
     if error == WaError::Unreachable {
         sync_gowa(c);
     }
@@ -701,11 +771,14 @@ async fn test_connection() -> TestResult {
         Ok(s) => match s.link {
             Link::Connected => TestResult::Connected { who: s.me.as_deref().map(model::display_number).unwrap_or_default() },
             Link::NeedsQr => TestResult::NeedsQr,
-            Link::Connecting => TestResult::Connecting,
+            Link::Connecting | Link::Reconnecting => TestResult::Connecting,
+            Link::Disconnected => TestResult::Disconnected,
         },
         Err(WaError::Unreachable) => TestResult::Unreachable,
         Err(WaError::Unauthorized) => TestResult::Unauthorized,
         Err(WaError::NotLoggedIn) => TestResult::NeedsQr,
+        Err(WaError::DeviceExists) => TestResult::Refused { detail: "DEVICE_ALREADY_EXISTS".into() },
+        Err(WaError::IncompatibleApi(detail)) => TestResult::Refused { detail },
         Err(WaError::Refused(detail)) => TestResult::Refused { detail },
     }
 }
@@ -1010,6 +1083,8 @@ async fn send(chat: &str, text: &str) -> bool {
                     WaError::Unreachable => SendError::Unreachable,
                     WaError::Unauthorized => SendError::Unauthorized,
                     WaError::NotLoggedIn => SendError::NeedsQr,
+                    WaError::DeviceExists => SendError::Refused { detail: "DEVICE_ALREADY_EXISTS".into() },
+                    WaError::IncompatibleApi(detail) => SendError::Refused { detail },
                     WaError::Refused(detail) => SendError::Refused { detail },
                 });
                 None
@@ -1325,6 +1400,15 @@ pub async fn whatsapp_test(window: WebviewWindow) -> Result<TestResult, String> 
     Ok(test_connection().await)
 }
 
+/// Explicit Retry button in Settings: resets spawn/error backoff and reconciles the gateway again.
+#[tauri::command]
+pub fn whatsapp_retry(window: WebviewWindow) -> Result<(), String> {
+    only(&window, crate::HUB_LABEL)?;
+    process::reset_backoff();
+    settings_changed();
+    Ok(())
+}
+
 /// "Install WhatsApp" / "Update": the one network call to GitHub, on this click only.
 #[tauri::command]
 pub fn whatsapp_install(window: WebviewWindow) -> Result<(), String> {
@@ -1368,6 +1452,8 @@ mod tests {
             rate: RateLimit::default(),
             failures: 0,
             down: false,
+            persistent_error: false,
+            checked_once: false,
             sending: false,
             send_error: None,
             install: Step::Idle,

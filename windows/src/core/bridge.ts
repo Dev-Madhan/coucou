@@ -761,6 +761,8 @@ export const Bridge = {
     gateway: "gowa" | "openwa"; url: string; credential: string | null; port: number; autoStart: boolean; gowaPath: string;
   }) => callOrThrow<void>("whatsapp_save_gateway", g),
   whatsappTest: () => call<WaTestResult>("whatsapp_test"),
+  /** Explicit Retry button in Settings: resets backoff and reconciles the gateway. */
+  whatsappRetry: () => call<void>("whatsapp_retry"),
   /** "Install WhatsApp" / "Update": GOWA from its GitHub releases, on this click only. */
   whatsappInstall: () => call<void>("whatsapp_install"),
   // ── Yandex Music (src-tauri/src/yandex_music.rs) ──────────────────────────

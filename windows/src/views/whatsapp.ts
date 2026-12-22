@@ -230,7 +230,7 @@ export function buildWhatsAppCard(host: WhatsAppCardHost): WhatsAppCard {
   function syncList() {
     const v = WhatsApp.view;
     const key = [
-      language(), v.link.state, "detail" in v.link ? v.link.detail : "", v.unread, ignoring,
+      language(), v.link.state, "detail" in v.link ? v.link.detail : "", "port" in v.link ? v.link.port : "", v.unread, ignoring,
       // The ages move on a minute at a time.
       Math.floor(Date.now() / 60_000),
       ...v.conversations.map((c) => `${c.id}|${c.name}|${c.unread}|${c.lastActivity}|${c.messages[c.messages.length - 1]?.id ?? ""}`),

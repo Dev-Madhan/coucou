@@ -7,8 +7,8 @@ import assert from "node:assert/strict";
 import { emit, sent } from "./tauri.mjs";
 import { installFakeDom } from "./fakedom.mjs";
 import {
-  IDLE_WHATSAPP, WHATSAPP_ID, WhatsApp, canSend, duration, initials, installError, installFailure, installStepLabel,
-  keyAction, lastMessages, linkColor, linkLabel, messageTime, preview, sendErrorLabel, showsLinkState, testResultLabel,
+  IDLE_WHATSAPP, WHATSAPP_ID, WhatsApp, canRetry, canSend, duration, initials, installError, installFailure, installStepLabel,
+  keyAction, lastMessages, linkColor, linkDetail, linkLabel, messageTime, preview, sendErrorLabel, showsLinkState, testResultLabel,
   timeAgo, webhookLine,
 } from "../src/core/whatsapp.ts";
 import { handlePillEvent, registerWhatsAppHandlers } from "../src/island/whatsapp.ts";
@@ -78,8 +78,23 @@ test("Rust's codes become words, a gateway's own message is shown as it is", () 
   assert.equal(linkLabel({ state: "needsQr" }), "Scan the QR code in Settings");
   assert.equal(linkLabel({ state: "unreachable" }), "The gateway doesn’t answer: is it running?");
   assert.equal(linkLabel({ state: "failed", detail: "DEVICE_ID_REQUIRED" }), "DEVICE_ID_REQUIRED");
+  assert.match(linkLabel({ state: "failed", detail: "DEVICE_ALREADY_EXISTS" }), /existing Coucou WhatsApp device/i);
+  assert.match(linkLabel({ state: "deviceConflict" }), /existing Coucou WhatsApp device/i);
+  assert.match(linkLabel({ state: "starting" }), /Starting the gateway/i);
+  assert.match(linkLabel({ state: "gatewayReady" }), /Gateway ready/i);
+  assert.match(linkLabel({ state: "checkingDevice" }), /Checking existing/i);
+  assert.match(linkLabel({ state: "reconnecting" }), /Reconnecting/i);
+  assert.match(linkLabel({ state: "disconnected" }), /disconnected/i);
+  assert.match(linkLabel({ state: "incompatibleApi", detail: "GET /devices" }), /unexpected response/i);
+  assert.match(linkLabel({ state: "portConflict", port: 3000 }), /Port 3000/);
   assert.equal(linkColor({ state: "connected" }), "#22C55E");
   assert.equal(linkColor({ state: "needsQr" }), "#F5B83D");
+  assert.equal(linkColor({ state: "starting" }), "#F5B83D");
+  assert.equal(linkColor({ state: "checkingDevice" }), "#F5B83D");
+  assert.equal(linkColor({ state: "reconnecting" }), "#F5B83D");
+  assert.equal(linkColor({ state: "disconnected" }), "#F4505E");
+  assert.equal(linkColor({ state: "deviceConflict" }), "#F4505E");
+  assert.equal(linkColor({ state: "portConflict", port: 3000 }), "#F4505E");
   assert.equal(linkColor({ state: "unauthorized" }), "#F4505E");
   assert.equal(sendErrorLabel({ code: "tooFast" }), "A few replies a minute at most: wait a moment.");
   assert.equal(sendErrorLabel({ code: "refused", detail: "INVALID_JID" }), "INVALID_JID");
@@ -88,6 +103,17 @@ test("Rust's codes become words, a gateway's own message is shown as it is", () 
     "Port 47823 is taken: pick another one. Checking every 20 s meanwhile.");
   assert.equal(webhookLine({ state: "listening" }), "Checking for new messages every 20 s.");
   assert.equal(testResultLabel({ result: "connected", who: "+33612345678" }), "Connected as +33612345678.");
+  assert.equal(testResultLabel({ result: "disconnected" }), "The gateway answers, but WhatsApp is disconnected.");
+  assert.equal(linkDetail({ state: "deviceConflict" }), "DEVICE_ALREADY_EXISTS");
+  assert.equal(linkDetail({ state: "failed", detail: "DEVICE_ALREADY_EXISTS" }), "DEVICE_ALREADY_EXISTS");
+  assert.equal(linkDetail({ state: "incompatibleApi", detail: "GET /devices" }), "GET /devices");
+  assert.equal(linkDetail({ state: "connected" }), null);
+  assert.equal(canRetry({ state: "deviceConflict" }), true);
+  assert.equal(canRetry({ state: "portConflict", port: 3000 }), true);
+  assert.equal(canRetry({ state: "disconnected" }), true);
+  assert.equal(canRetry({ state: "connected" }), false);
+  assert.equal(canRetry({ state: "needsQr" }), false);
+  assert.equal(canRetry({ state: "off" }), false);
   assert.equal(testResultLabel({ result: "unreachable" }), "The gateway doesn’t answer: is it running?");
   assert.equal(installStepLabel({ step: "downloading", megabytes: 15 }), "Downloading (15 MB)…");
   assert.equal(installStepLabel({ step: "idle" }), "");

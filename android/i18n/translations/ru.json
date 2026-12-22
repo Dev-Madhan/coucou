@@ -689,7 +689,10 @@
     "party_xmas": "С Рождеством",
     "party_xmas_sub": "Спокойных праздников от Mochi.",
     "party_ny_sub": "За новый год с вашими агентами.",
-    "party_tap": "Нажмите, чтобы продолжить"
+    "party_tap": "Нажмите, чтобы продолжить",
+    "wardrobe_filter_all": "Все",
+    "wardrobe_filter_outfits": "Аксессуары",
+    "wardrobe_filter_skins": "Скины"
   },
   "plurals": {
     "widget_n_waiting": {

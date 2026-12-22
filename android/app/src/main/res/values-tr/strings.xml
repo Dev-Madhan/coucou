@@ -691,6 +691,9 @@
     <string name="party_xmas_sub">Sakin bir gün diler, Mochi.</string>
     <string name="party_ny_sub">Ajanlarınla yeni bir yıla.</string>
     <string name="party_tap">Devam etmek için dokun</string>
+    <string name="wardrobe_filter_all">Tümü</string>
+    <string name="wardrobe_filter_outfits">Aksesuarlar</string>
+    <string name="wardrobe_filter_skins">Görünümler</string>
     <plurals name="widget_n_waiting">
         <item quantity="one">%1$d öğe bekliyor</item>
         <item quantity="other">%1$d öğe bekliyor</item>

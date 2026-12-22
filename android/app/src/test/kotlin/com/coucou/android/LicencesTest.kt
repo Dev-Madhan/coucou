@@ -70,7 +70,7 @@ class LicencesTest {
         assertEquals(Tab.SETTINGS, Nav.tabOf(Screen.LICENCES))
         assertFalse(Nav.barVisible(Screen.LICENCES, false))
         val settings = src("ui/SettingsScreens.kt")
-        assertTrue(settings.substringAfter("settings_section_about").contains("LinkRow(stringResource(R.string.licences_title), onLicences)"))
+        assertTrue(settings.substringAfter("settings_section_about").contains("LinkRow(stringResource(R.string.licences_title), onLicences"))
         assertTrue(src("MainActivity.kt").contains("Screen.LICENCES -> LicencesScreen("))
         // it reads the bundled files and says nothing of its own
         assertTrue(src("ui/LicencesScreen.kt").contains("licenses/\$name"))

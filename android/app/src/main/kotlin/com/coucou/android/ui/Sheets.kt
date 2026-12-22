@@ -20,6 +20,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.padding
@@ -96,6 +98,8 @@ fun BottomSheetHost(onDismiss: () -> Unit, wash: Color? = null, announce: String
             val t = tokens()
             Column(
                 Modifier.fillMaxWidth().clip(shape).background(Color(t.sheet)).border(0.8.dp, Color(t.heroLine), shape)
+                    .navigationBarsPadding()
+                    .imePadding()
                     .pointerInput(Unit) { detectTapGestures { } }
                     // A large font can make the sheet taller than the screen: it scrolls, so Deny and Allow are always reachable.
                     .verticalScroll(rememberScrollState())

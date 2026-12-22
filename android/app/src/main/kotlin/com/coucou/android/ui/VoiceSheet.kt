@@ -197,7 +197,7 @@ fun VoiceSheet(
                         )
                         if (model.voiceSegmentCount > 0) {
                             Text(
-                                "${model.voiceSegmentCount} segments",
+                                "${model.voiceSegmentCount} ${if (model.voiceSegmentCount == 1) "segment" else "segments"}",
                                 style = TypeScale.LABEL.style(t.heroTextDim.c()).tnum(),
                             )
                         }
@@ -691,36 +691,7 @@ private fun <T> CompactModeSelector(
     selected: T,
     onSelect: (T) -> Unit,
 ) {
-    val t = tokens()
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(Radii.CONTROL.dp))
-            .background(t.heroButton.c())
-            .padding(4.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        for ((value, label) in options) {
-            val active = value == selected
-            Box(
-                Modifier
-                    .weight(1f)
-                    .heightIn(min = Spacing.MIN_TOUCH.dp)
-                    .clip(RoundedCornerShape((Radii.CONTROL - 4).coerceAtLeast(8).dp))
-                    .background(if (active) t.sheet.c() else t.heroButton.c())
-                    .clickable(role = Role.RadioButton) { onSelect(value) }
-                    .padding(horizontal = 8.dp, vertical = 10.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    label,
-                    style = TypeScale.LABEL.style(if (active) t.heroText.c() else t.heroTextDim.c()),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-    }
+    SegmentedControl(options = options, selected = selected, onSelect = onSelect, onDark = true)
 }
 
 private fun formatElapsedMs(ms: Long): String {

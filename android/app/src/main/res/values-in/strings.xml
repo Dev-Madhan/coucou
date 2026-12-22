@@ -691,6 +691,9 @@
     <string name="party_xmas_sub">Semoga harimu tenang, salam dari Mochi.</string>
     <string name="party_ny_sub">Untuk tahun baru bersama agen Anda.</string>
     <string name="party_tap">Ketuk untuk melanjutkan</string>
+    <string name="wardrobe_filter_all">Semua</string>
+    <string name="wardrobe_filter_outfits">Aksesori</string>
+    <string name="wardrobe_filter_skins">Skin</string>
     <plurals name="widget_n_waiting">
         <item quantity="other">%1$d menunggu</item>
     </plurals>

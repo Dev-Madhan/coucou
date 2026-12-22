@@ -691,6 +691,9 @@
     <string name="party_xmas_sub">Спокойных праздников от Mochi.</string>
     <string name="party_ny_sub">За новый год с вашими агентами.</string>
     <string name="party_tap">Нажмите, чтобы продолжить</string>
+    <string name="wardrobe_filter_all">Все</string>
+    <string name="wardrobe_filter_outfits">Аксессуары</string>
+    <string name="wardrobe_filter_skins">Скины</string>
     <plurals name="widget_n_waiting">
         <item quantity="one">%1$d ожидает</item>
         <item quantity="few">%1$d ожидают</item>

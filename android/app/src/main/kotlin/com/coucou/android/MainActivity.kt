@@ -17,6 +17,13 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -197,7 +204,27 @@ class MainActivity : ComponentActivity() {
                     Box(Modifier.fillMaxSize().windowInsetsPadding(if (screen == Screen.HOME || screen == Screen.SCAN) WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom) else WindowInsets.safeDrawing)) {
                         Column(Modifier.fillMaxSize()) {
                             Box(Modifier.weight(1f).fillMaxWidth()) {
-                                when (screen) {
+                                val reduced = com.coucou.android.ui.reducedMotion()
+                                val rootScreens = setOf(Screen.HOME, Screen.ACTIVITY, Screen.COUDROP, Screen.SETTINGS)
+                                AnimatedContent(
+                                    targetState = screen,
+                                    transitionSpec = {
+                                        if (reduced) {
+                                            fadeIn(tween(com.coucou.android.core.MotionSpec.REDUCED_MS)) togetherWith
+                                                fadeOut(tween(com.coucou.android.core.MotionSpec.REDUCED_MS))
+                                        } else if (initialState in rootScreens && targetState in rootScreens) {
+                                            fadeIn(tween(170)) togetherWith fadeOut(tween(120))
+                                        } else if (targetState in rootScreens && initialState !in rootScreens) {
+                                            (fadeIn(tween(200)) + slideInHorizontally(tween(220)) { -it / 10 }) togetherWith
+                                                (fadeOut(tween(160)) + slideOutHorizontally(tween(200)) { it / 8 })
+                                        } else {
+                                            (fadeIn(tween(200)) + slideInHorizontally(tween(220)) { it / 8 }) togetherWith
+                                                (fadeOut(tween(160)) + slideOutHorizontally(tween(200)) { -it / 10 })
+                                        }
+                                    },
+                                    label = "screen_transition",
+                                ) { currentScreen ->
+                                when (currentScreen) {
                                     Screen.SCAN -> ScanScreen(
                                         onBack = { screen = Screen.HOME },
                                         onText = { text -> model.requestPairing(text).also { if (it) screen = Screen.HOME } },
@@ -260,6 +287,7 @@ class MainActivity : ComponentActivity() {
                                         onLaunch = { model.launchReset(); launchOpen = true },
                                         onMemory = { screen = Screen.MEMORY },
                                     )
+                                }
                                 }
                             }
                             if (barVisible) {

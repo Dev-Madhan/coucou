@@ -689,7 +689,10 @@
     "party_xmas": "Frohe Weihnachten",
     "party_xmas_sub": "Ich wünsche dir ruhige Tage, von Mochi.",
     "party_ny_sub": "Auf ein neues Jahr mit deinen Agents.",
-    "party_tap": "Zum Fortfahren tippen"
+    "party_tap": "Zum Fortfahren tippen",
+    "wardrobe_filter_all": "Alle",
+    "wardrobe_filter_outfits": "Accessoires",
+    "wardrobe_filter_skins": "Skins"
   },
   "plurals": {
     "widget_n_waiting": {

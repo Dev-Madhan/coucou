@@ -691,6 +691,9 @@
     <string name="party_xmas_sub">आपको शांत दिन की शुभकामनाएँ, Mochi की ओर से।</string>
     <string name="party_ny_sub">अपने एजेंटों के साथ नए साल के नाम।</string>
     <string name="party_tap">जारी रखने के लिए छुएँ</string>
+    <string name="wardrobe_filter_all">सभी</string>
+    <string name="wardrobe_filter_outfits">एक्सेसरीज़</string>
+    <string name="wardrobe_filter_skins">स्किन्स</string>
     <plurals name="widget_n_waiting">
         <item quantity="one">%1$d प्रतीक्षा में</item>
         <item quantity="other">%1$d प्रतीक्षा में</item>

@@ -689,7 +689,10 @@
     "party_xmas": "Feliz Natal",
     "party_xmas_sub": "Desejo um dia tranquilo, do Mochi.",
     "party_ny_sub": "A um novo ano com seus agentes.",
-    "party_tap": "Toque para continuar"
+    "party_tap": "Toque para continuar",
+    "wardrobe_filter_all": "Tudo",
+    "wardrobe_filter_outfits": "Acessórios",
+    "wardrobe_filter_skins": "Skins"
   },
   "plurals": {
     "widget_n_waiting": {

@@ -1,6 +1,7 @@
 package com.coucou.android.ui
 
 import android.os.SystemClock
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -53,7 +54,7 @@ fun PairingScreen(model: AppModel, onScan: () -> Unit, onAbout: () -> Unit) {
     var pasteOpen by remember { mutableStateOf(false) }
     val engine = remember { MochiEngine({ SystemClock.elapsedRealtimeNanos() / 1e6 }).apply { setState(BotState.SLEEPING, force = true) } }
     Column(
-        Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars).verticalScroll(rememberScrollState())
+        Modifier.fillMaxSize().background(t.bg.c()).windowInsetsPadding(WindowInsets.statusBars).verticalScroll(rememberScrollState())
             .padding(start = Gutter + 8.dp, end = Gutter + 8.dp, bottom = BarClearance),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {

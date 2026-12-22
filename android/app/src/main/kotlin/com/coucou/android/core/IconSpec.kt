@@ -17,6 +17,7 @@ sealed interface IconShape {
 enum class IconKind {
     HOME, ACTIVITY, COUDROP, CHAT, SLIDERS, BACK, SEND, LOCK, SCAN, CHEVRON, CHECK, CLOSE,
     MIC, STOP, PAUSE, PLAY, COPY, SPEAKER, FOLDER, PHOTO, PLUS, SEARCH, TRASH,
+    SPARKLE, CLOCK, WARDROBE, INFO, SHIELD,
 }
 
 object IconSpec {
@@ -91,6 +92,26 @@ object IconSpec {
             poly(4.5, 7.0, 19.5, 7.0),
             poly(9.5, 7.0, 9.5, 4.5, 14.5, 4.5, 14.5, 7.0),
             poly(6.5, 7.0, 7.5, 19.5, 16.5, 19.5, 17.5, 7.0),
+        )
+        IconKind.SPARKLE -> listOf(
+            poly(12.0, 4.0, 14.0, 10.0, 20.0, 12.0, 14.0, 14.0, 12.0, 20.0, 10.0, 14.0, 4.0, 12.0, 10.0, 10.0, 12.0, 4.0),
+        )
+        IconKind.CLOCK -> listOf(
+            IconShape.Circle(12.0, 12.0, 8.0),
+            poly(12.0, 7.5, 12.0, 12.0, 15.2, 13.8),
+        )
+        IconKind.WARDROBE -> listOf(
+            IconShape.Arc(12.0, 6.2, 2.2, 180.0, 250.0),
+            poly(12.0, 8.4, 12.0, 10.2),
+            poly(12.0, 10.2, 4.5, 16.5, 5.5, 18.0, 18.5, 18.0, 19.5, 16.5, 12.0, 10.2),
+        )
+        IconKind.INFO -> listOf(
+            IconShape.Circle(12.0, 12.0, 8.0),
+            poly(12.0, 11.2, 12.0, 16.2),
+            IconShape.Circle(12.0, 8.0, 0.5),
+        )
+        IconKind.SHIELD -> listOf(
+            poly(12.0, 3.8, 19.0, 6.5, 19.0, 11.5, 16.8, 16.2, 12.0, 20.0, 7.2, 16.2, 5.0, 11.5, 5.0, 6.5, 12.0, 3.8),
         )
     }
 

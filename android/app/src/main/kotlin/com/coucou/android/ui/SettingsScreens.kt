@@ -101,10 +101,16 @@ fun SettingSwitch(title: String, hint: String?, checked: Boolean, onChange: (Boo
     ListRow(title, hint = hint, trailing = { CoucouSwitch(checked, onChange, label = title) })
 }
 
-/** A row that opens another page: its title and a chevron. */
+/** A row that opens another page: optional leading icon tile, title, hint, and a chevron. */
 @Composable
-private fun LinkRow(title: String, onClick: () -> Unit, hint: String? = null) {
-    ListRow(title, hint = hint, onClick = onClick, trailing = { CoucouIcon(IconKind.CHEVRON, tint = tokens().textFaint.c(), size = 18.dp) })
+private fun LinkRow(title: String, onClick: () -> Unit, hint: String? = null, icon: IconKind? = null) {
+    ListRow(
+        title,
+        hint = hint,
+        leading = icon?.let { kind -> { CoucouIcon(kind, tint = tokens().text.c(), size = 18.dp) } },
+        onClick = onClick,
+        trailing = { CoucouIcon(IconKind.CHEVRON, tint = tokens().textFaint.c(), size = 18.dp) },
+    )
 }
 
 private fun clock(min: Int) = "%02d:%02d".format(QuietHours.wrap(min) / 60, QuietHours.wrap(min) % 60)
@@ -304,10 +310,10 @@ fun SettingsScreen(
                     }
                     when (model.mode) {
                         Mode.PAIRED -> {
-                            RowDivider(startIndent = 16.dp)
-                            LinkRow(stringResource(R.string.coudrop_title), onCoudrop)
-                            RowDivider(startIndent = 16.dp)
-                            LinkRow(stringResource(R.string.diag_title), onDiagnostics)
+                            RowDivider(startIndent = 60.dp)
+                            LinkRow(stringResource(R.string.coudrop_title), onCoudrop, icon = IconKind.COUDROP)
+                            RowDivider(startIndent = 60.dp)
+                            LinkRow(stringResource(R.string.diag_title), onDiagnostics, icon = IconKind.INFO)
                             RowDivider(startIndent = 16.dp)
                             PillButton(stringResource(R.string.action_unpair), { model.unpair() }, Modifier.fillMaxWidth().padding(Spacing.INSIDE.dp), PillKind.DANGER)
                         }
@@ -538,15 +544,15 @@ fun SettingsScreen(
             item { SectionHeading(stringResource(R.string.settings_section_more)) }
             item {
                 Panel {
-                    LinkRow(stringResource(R.string.coudrop_title), onClick = onCoudrop)
-                    RowDivider(startIndent = 16.dp)
-                    LinkRow(stringResource(R.string.history_title), onClick = onHistory)
-                    RowDivider(startIndent = 16.dp)
-                    LinkRow(stringResource(R.string.room_title), onClick = onRoom)
-                    RowDivider(startIndent = 16.dp)
-                    LinkRow(stringResource(R.string.wardrobe_title), onClick = onWardrobe)
-                    RowDivider(startIndent = 16.dp)
-                    LinkRow(stringResource(R.string.gallery), onClick = onGallery)
+                    LinkRow(stringResource(R.string.coudrop_title), onClick = onCoudrop, icon = IconKind.COUDROP)
+                    RowDivider(startIndent = 60.dp)
+                    LinkRow(stringResource(R.string.history_title), onClick = onHistory, icon = IconKind.CLOCK)
+                    RowDivider(startIndent = 60.dp)
+                    LinkRow(stringResource(R.string.room_title), onClick = onRoom, icon = IconKind.HOME)
+                    RowDivider(startIndent = 60.dp)
+                    LinkRow(stringResource(R.string.wardrobe_title), onClick = onWardrobe, icon = IconKind.WARDROBE)
+                    RowDivider(startIndent = 60.dp)
+                    LinkRow(stringResource(R.string.gallery), onClick = onGallery, icon = IconKind.SPARKLE)
                 }
             }
 
@@ -567,8 +573,8 @@ fun SettingsScreen(
                         )
                         Text(stringResource(R.string.about_assets), style = TypeScale.SECONDARY.style(t.textDim.c()))
                     }
-                    RowDivider(startIndent = 16.dp)
-                    LinkRow(stringResource(R.string.licences_title), onLicences)
+                    RowDivider(startIndent = 60.dp)
+                    LinkRow(stringResource(R.string.licences_title), onLicences, icon = IconKind.SHIELD)
                 }
             }
             item { Spacer(Modifier.height(Gutter)) }
@@ -593,7 +599,11 @@ fun HistoryScreen(model: AppModel, onBack: () -> Unit) {
     val dateFormat = remember { DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM) }
     val timeFormat = remember { DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT) }
     val t = tokens()
-    LazyColumn(Modifier.padding(horizontal = Gutter), verticalArrangement = Arrangement.spacedBy(Gap)) {
+    LazyColumn(
+        Modifier.fillMaxSize().background(t.bg.c()).padding(horizontal = Gutter),
+        contentPadding = PaddingValues(top = 4.dp, bottom = BarClearance),
+        verticalArrangement = Arrangement.spacedBy(Gap),
+    ) {
         item { ScreenTitle(stringResource(R.string.history_title), onBack) }
         item { Text(stringResource(R.string.history_note), Modifier.padding(horizontal = 4.dp), style = TypeScale.SECONDARY.style(t.textDim.c())) }
         if (model.decisions.isNotEmpty()) {
@@ -608,10 +618,10 @@ fun HistoryScreen(model: AppModel, onBack: () -> Unit) {
             }
         }
         if (model.decisions.isNotEmpty() && groups.isEmpty()) {
-            item { Panel { Text(stringResource(R.string.history_no_match), Modifier.padding(Gutter), style = TypeScale.BODY.style(t.textDim.c())) } }
+            item { StateCard(icon = IconKind.SEARCH, title = stringResource(R.string.history_no_match)) }
         }
         if (groups.isEmpty() && model.decisions.isEmpty()) {
-            item { Panel { Text(stringResource(R.string.history_empty), Modifier.padding(Gutter), style = TypeScale.BODY.style(t.textDim.c())) } }
+            item { StateCard(icon = IconKind.CLOCK, title = stringResource(R.string.history_empty)) }
         }
         for ((key, list) in groups) {
             val (day, date) = key

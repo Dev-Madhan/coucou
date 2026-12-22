@@ -691,6 +691,9 @@
     <string name="party_xmas_sub">祝你度過平靜的一天，來自 Mochi。</string>
     <string name="party_ny_sub">為與你的代理程式一起度過的新一年乾杯。</string>
     <string name="party_tap">點一下繼續</string>
+    <string name="wardrobe_filter_all">全部</string>
+    <string name="wardrobe_filter_outfits">配飾</string>
+    <string name="wardrobe_filter_skins">外觀</string>
     <plurals name="widget_n_waiting">
         <item quantity="other">%1$d 項等待中</item>
     </plurals>

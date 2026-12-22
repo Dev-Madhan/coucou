@@ -1,9 +1,11 @@
 package com.coucou.android.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -41,7 +43,8 @@ fun DiagnosticsScreen(model: AppModel, onBack: () -> Unit) {
     var copied by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { if (model.diagResults.isEmpty() && !model.diagRunning) model.runDiagnostics() }
     LazyColumn(
-        Modifier.padding(horizontal = Gutter), contentPadding = PaddingValues(bottom = BarClearance),
+        Modifier.fillMaxSize().background(t.bg.c()).padding(horizontal = Gutter),
+        contentPadding = PaddingValues(top = 4.dp, bottom = BarClearance),
         verticalArrangement = Arrangement.spacedBy(Gap),
     ) {
         item { ScreenTitle(stringResource(R.string.diag_title), onBack) }

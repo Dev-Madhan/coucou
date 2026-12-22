@@ -1,5 +1,6 @@
 package com.coucou.android.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -107,7 +108,7 @@ fun RoomScreen(
     )
 
     LazyColumn(
-        Modifier.fillMaxSize().padding(horizontal = Gutter),
+        Modifier.fillMaxSize().background(t.bg.c()).padding(horizontal = Gutter),
         contentPadding = PaddingValues(top = 4.dp, bottom = BarClearance),
         verticalArrangement = Arrangement.spacedBy(Gap),
     ) {
@@ -442,12 +443,16 @@ private fun RoomStatCard(
     val t = tokens()
     Panel(modifier) {
         Column(
-            Modifier.fillMaxWidth().padding(Spacing.INSIDE.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
+            Modifier.fillMaxWidth().heightIn(min = 96.dp).padding(Spacing.INSIDE.dp),
+            verticalArrangement = Arrangement.SpaceBetween,
         ) {
             Text(title, style = TypeScale.SECONDARY.style(t.textDim.c()), maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text(value, style = TypeScale.TITLE.style(t.text.c()).copy(fontWeight = FontWeight.Bold).tnum(), maxLines = 1)
-            Text(sub ?: " ", style = TypeScale.LABEL.style(t.textDim.c()), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(value, style = TypeScale.TITLE.style(t.text.c()).copy(fontWeight = FontWeight.Bold).tnum(), maxLines = 1)
+                if (sub != null) {
+                    Text(sub, style = TypeScale.LABEL.style(t.textDim.c()), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
         }
     }
 }

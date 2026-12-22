@@ -696,6 +696,9 @@ internal object TextIds {
         "party_xmas_sub" to R.string.party_xmas_sub,
         "party_ny_sub" to R.string.party_ny_sub,
         "party_tap" to R.string.party_tap,
+        "wardrobe_filter_all" to R.string.wardrobe_filter_all,
+        "wardrobe_filter_outfits" to R.string.wardrobe_filter_outfits,
+        "wardrobe_filter_skins" to R.string.wardrobe_filter_skins,
     )
 
     val plurals: Map<String, Int> = mapOf(

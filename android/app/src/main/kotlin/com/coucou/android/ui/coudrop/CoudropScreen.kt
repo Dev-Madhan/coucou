@@ -46,6 +46,7 @@ import com.coucou.android.ui.PillButton
 import com.coucou.android.ui.PillKind
 import com.coucou.android.ui.RowDivider
 import com.coucou.android.ui.SectionHeading
+import com.coucou.android.ui.StateCard
 import com.coucou.android.ui.StateDot
 import com.coucou.android.ui.StatusColors
 import com.coucou.android.ui.c
@@ -224,30 +225,13 @@ fun CoudropScreen(
         }
 
         item {
-            Panel {
-                if (history.isEmpty()) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = Spacing.INSIDE.dp, vertical = 28.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Box(
-                            Modifier
-                                .size(44.dp)
-                                .clip(CircleShape)
-                                .background(t.panel2.c()),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            CoucouIcon(IconKind.COUDROP, tint = t.textDim.c(), size = 20.dp)
-                        }
-                        Text(
-                            text = stringResource(R.string.coudrop_empty),
-                            style = TypeScale.SECONDARY.style(t.textDim.c()),
-                        )
-                    }
-                } else {
+            if (history.isEmpty()) {
+                StateCard(
+                    icon = IconKind.COUDROP,
+                    title = stringResource(R.string.coudrop_empty),
+                )
+            } else {
+                Panel {
                     history.forEachIndexed { idx, record ->
                         if (idx > 0) RowDivider(startIndent = 56.dp)
                         CoudropHistoryRow(

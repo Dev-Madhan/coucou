@@ -689,7 +689,10 @@
     "party_xmas": "শুভ বড়দিন",
     "party_xmas_sub": "আপনাকে শান্ত একটি দিনের শুভেচ্ছা, Mochi-র পক্ষ থেকে।",
     "party_ny_sub": "আপনার এজেন্টদের সঙ্গে নতুন বছরের জন্য।",
-    "party_tap": "চালিয়ে যেতে ট্যাপ করুন"
+    "party_tap": "চালিয়ে যেতে ট্যাপ করুন",
+    "wardrobe_filter_all": "সব",
+    "wardrobe_filter_outfits": "আনুষাঙ্গিক",
+    "wardrobe_filter_skins": "স্কিন"
   },
   "plurals": {
     "widget_n_waiting": {

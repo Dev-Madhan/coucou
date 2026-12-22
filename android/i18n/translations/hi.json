@@ -689,7 +689,10 @@
     "party_xmas": "क्रिसमस की शुभकामनाएँ",
     "party_xmas_sub": "आपको शांत दिन की शुभकामनाएँ, Mochi की ओर से।",
     "party_ny_sub": "अपने एजेंटों के साथ नए साल के नाम।",
-    "party_tap": "जारी रखने के लिए छुएँ"
+    "party_tap": "जारी रखने के लिए छुएँ",
+    "wardrobe_filter_all": "सभी",
+    "wardrobe_filter_outfits": "एक्सेसरीज़",
+    "wardrobe_filter_skins": "स्किन्स"
   },
   "plurals": {
     "widget_n_waiting": {

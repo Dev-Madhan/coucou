@@ -134,35 +134,11 @@ fun ActivityScreen(
 
         if (voiceItems.isEmpty() && filteredDecisions.isEmpty()) {
             item {
-                Panel {
-                    Column(
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = Spacing.INSIDE.dp, vertical = 32.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Box(
-                            Modifier
-                                .size(44.dp)
-                                .clip(CircleShape)
-                                .background(t.panel2.c()),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            CoucouIcon(IconKind.ACTIVITY, tint = t.textDim.c(), size = 20.dp)
-                        }
-                        Text(
-                            stringResource(if (q.isEmpty()) R.string.activity_empty_title else R.string.history_no_match),
-                            style = TypeScale.HEADLINE.style(t.text.c()),
-                        )
-                        if (q.isEmpty()) {
-                            Text(
-                                stringResource(R.string.activity_empty_body),
-                                style = TypeScale.SECONDARY.style(t.textDim.c()),
-                            )
-                        }
-                    }
-                }
+                StateCard(
+                    icon = if (q.isEmpty()) IconKind.ACTIVITY else IconKind.SEARCH,
+                    title = stringResource(if (q.isEmpty()) R.string.activity_empty_title else R.string.history_no_match),
+                    body = if (q.isEmpty()) stringResource(R.string.activity_empty_body) else null,
+                )
             }
         }
 

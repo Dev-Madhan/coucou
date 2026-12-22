@@ -116,25 +116,15 @@ private fun WindowBar(plan: String, label: String, w: PlanWindow, nowMs: Long, w
     ) {
         Row(Modifier.clearAndSetSemantics { }, verticalAlignment = Alignment.CenterVertically) {
             Text(label, Modifier.weight(1f), style = TypeScale.BODY.style(t.text.c()).copy(fontWeight = FontWeight.Medium))
-            Text(stringResource(R.string.usage_pct, pct), style = TypeScale.BODY.style(t.text.c()).copy(fontWeight = FontWeight.SemiBold), maxLines = 1)
+            Text(stringResource(R.string.usage_pct, pct), style = TypeScale.BODY.style(t.text.c()).copy(fontWeight = FontWeight.SemiBold).tnum(), maxLines = 1)
         }
-        // Apple Screen Time styled rounded track and fill
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .height(7.dp)
-                .clip(CircleShape)
-                .background(t.secondaryButton.c())
-                .clearAndSetSemantics { },
-        ) {
-            Box(
-                Modifier
-                    .fillMaxWidth(pct / 100f)
-                    .height(7.dp)
-                    .clip(CircleShape)
-                    .background(color),
-            )
-        }
+        CoucouProgressBar(
+            progress = pct / 100f,
+            color = color,
+            trackColor = t.secondaryButton.c(),
+            height = 7.dp,
+            modifier = Modifier.clearAndSetSemantics { },
+        )
         Text(reset, Modifier.clearAndSetSemantics { }, style = TypeScale.SECONDARY.style(t.textDim.c()), maxLines = 2)
     }
 }

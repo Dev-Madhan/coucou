@@ -1,7 +1,15 @@
 package com.coucou.android.ui
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -62,6 +70,7 @@ fun BottomBar(tabs: List<Tab>, selected: Tab?, onSelect: (Tab) -> Unit, alert: B
     val t = tokens()
     val homeAlert = stringResource(R.string.tab_home_alert)
     val reduced = reducedMotion()
+    val haptic = LocalHapticFeedback.current
 
     Column(modifier = modifier.fillMaxWidth().background(t.hero.c())) {
         Box(Modifier.fillMaxWidth().height(0.8.dp).background(t.line.c()))
@@ -79,13 +88,23 @@ fun BottomBar(tabs: List<Tab>, selected: Tab?, onSelect: (Tab) -> Unit, alert: B
                 val tintTarget = if (on) t.accent.c() else t.textDim.c()
                 val iconTint by animateColorAsState(
                     targetValue = tintTarget,
-                    animationSpec = if (reduced) tween(0) else tween(160),
+                    animationSpec = if (reduced) snap() else tween(160),
                     label = "tab_icon",
                 )
                 val labelTint by animateColorAsState(
                     targetValue = tintTarget,
-                    animationSpec = if (reduced) tween(0) else tween(160),
+                    animationSpec = if (reduced) snap() else tween(160),
                     label = "tab_label",
+                )
+                val pillBg by animateColorAsState(
+                    targetValue = if (on) t.accent.c().copy(alpha = 0.13f) else Color.Transparent,
+                    animationSpec = if (reduced) snap() else tween(180),
+                    label = "tab_pill",
+                )
+                val iconScale by animateFloatAsState(
+                    targetValue = if (on) 1.05f else 1f,
+                    animationSpec = if (reduced) snap() else spring(dampingRatio = 0.72f, stiffness = 460f),
+                    label = "tab_scale",
                 )
 
                 Box(
@@ -93,7 +112,10 @@ fun BottomBar(tabs: List<Tab>, selected: Tab?, onSelect: (Tab) -> Unit, alert: B
                         .weight(1f)
                         .fillMaxHeight()
                         .heightIn(min = Spacing.MIN_TOUCH.dp)
-                        .selectable(selected = on, role = Role.Tab, onClick = { onSelect(tab) })
+                        .selectable(selected = on, role = Role.Tab, onClick = {
+                            if (!on) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onSelect(tab)
+                        })
                         .semantics { contentDescription = SpokenLabels.tab(label, alert && tab == Tab.HOME, homeAlert) },
                     contentAlignment = Alignment.Center,
                 ) {
@@ -102,16 +124,30 @@ fun BottomBar(tabs: List<Tab>, selected: Tab?, onSelect: (Tab) -> Unit, alert: B
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(3.dp),
                     ) {
-                        Box(contentAlignment = Alignment.TopEnd) {
-                            CoucouIcon(tab.icon(), tint = iconTint, size = 22.dp)
-                            if (alert && tab == Tab.HOME) {
-                                Box(
-                                    Modifier
-                                        .size(8.dp)
-                                        .clip(CircleShape)
-                                        .background(t.warning.c())
-                                        .border(1.2.dp, t.hero.c(), CircleShape),
+                        Box(
+                            Modifier
+                                .width(52.dp)
+                                .height(28.dp)
+                                .clip(CircleShape)
+                                .background(pillBg),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Box(contentAlignment = Alignment.TopEnd) {
+                                CoucouIcon(
+                                    tab.icon(),
+                                    tint = iconTint,
+                                    size = 22.dp,
+                                    modifier = Modifier.graphicsLayer { scaleX = iconScale; scaleY = iconScale },
                                 )
+                                if (alert && tab == Tab.HOME) {
+                                    Box(
+                                        Modifier
+                                            .size(8.dp)
+                                            .clip(CircleShape)
+                                            .background(t.warning.c())
+                                            .border(1.2.dp, t.hero.c(), CircleShape),
+                                    )
+                                }
                             }
                         }
                         Text(

@@ -691,6 +691,9 @@
     <string name="party_xmas_sub">Wishing you a calm one, from Mochi.</string>
     <string name="party_ny_sub">Here\'s to a new year with your agents.</string>
     <string name="party_tap">Tap to continue</string>
+    <string name="wardrobe_filter_all">All</string>
+    <string name="wardrobe_filter_outfits">Accessories</string>
+    <string name="wardrobe_filter_skins">Skins</string>
     <plurals name="widget_n_waiting">
         <item quantity="one">%1$d waiting</item>
         <item quantity="other">%1$d waiting</item>

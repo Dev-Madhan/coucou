@@ -689,7 +689,10 @@
     "party_xmas": "メリークリスマス",
     "party_xmas_sub": "穏やかな一日になりますように。Mochi より。",
     "party_ny_sub": "エージェントと迎える新しい一年に乾杯。",
-    "party_tap": "タップして続ける"
+    "party_tap": "タップして続ける",
+    "wardrobe_filter_all": "すべて",
+    "wardrobe_filter_outfits": "小物",
+    "wardrobe_filter_skins": "スキン"
   },
   "plurals": {
     "widget_n_waiting": {

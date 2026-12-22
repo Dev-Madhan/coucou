@@ -1,8 +1,14 @@
 package com.coucou.android.ui
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -242,6 +248,7 @@ fun PillButton(
 ) {
     val t = tokens()
     val src = remember { MutableInteractionSource() }
+    val haptic = LocalHapticFeedback.current
     val bg = when {
         kind == PillKind.ACCENT -> t.accent
         onDark -> if (kind == PillKind.PRIMARY) t.heroPrimary else t.heroButton
@@ -257,7 +264,10 @@ fun PillButton(
     }
     Row(
         modifier.alpha(if (enabled) 1f else 0.4f).heightIn(min = Spacing.MIN_TOUCH.dp).tactilePress(src).clip(CircleShape).background(bg.c())
-            .clickable(enabled = enabled, interactionSource = src, indication = androidx.compose.material3.ripple(), role = Role.Button, onClick = onClick)
+            .clickable(enabled = enabled, interactionSource = src, indication = androidx.compose.material3.ripple(), role = Role.Button) {
+                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                onClick()
+            }
             .padding(horizontal = sidePadding, vertical = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
@@ -294,44 +304,149 @@ fun SectionHeading(text: String, modifier: Modifier = Modifier) {
     )
 }
 
-/** Apple-style segmented control with equal slots and crisp elevated active thumb. */
+/** Apple-style segmented control with equal slots, animated active thumb, and haptic feedback. */
 @Composable
 fun <T> SegmentedControl(
     options: List<Pair<T, String>>,
     selected: T,
     onSelect: (T) -> Unit,
     modifier: Modifier = Modifier,
+    onDark: Boolean = false,
 ) {
     val t = tokens()
+    val reduced = reducedMotion()
+    val haptic = LocalHapticFeedback.current
+    val trackBg = if (onDark) Color(t.heroButton) else t.panel2.c()
+    val thumbBg = if (onDark) Color(t.sheet) else t.panel.c()
+    val activeFg = if (onDark) Color(t.heroText) else t.text.c()
+    val inactiveFg = if (onDark) Color(t.heroTextDim) else t.textDim.c()
     Row(
         modifier
             .fillMaxWidth()
             .clip(CircleShape)
-            .background(t.panel2.c())
+            .background(trackBg)
             .padding(3.dp),
         horizontalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         for ((value, label) in options) {
             val isSelected = value == selected
+            val bg by animateColorAsState(
+                targetValue = if (isSelected) thumbBg else Color.Transparent,
+                animationSpec = if (reduced) snap() else tween(160),
+                label = "seg_bg",
+            )
+            val fg by animateColorAsState(
+                targetValue = if (isSelected) activeFg else inactiveFg,
+                animationSpec = if (reduced) snap() else tween(160),
+                label = "seg_fg",
+            )
             Box(
                 Modifier
                     .weight(1f)
                     .heightIn(min = Spacing.MIN_TOUCH.dp)
                     .clip(CircleShape)
-                    .background(if (isSelected) t.panel.c() else Color.Transparent)
-                    .clickable(role = Role.RadioButton) { onSelect(value) }
+                    .background(bg)
+                    .clickable(role = Role.RadioButton) {
+                        if (!isSelected) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onSelect(value)
+                    }
                     .semantics { this.selected = isSelected }
                     .padding(horizontal = 8.dp, vertical = 6.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
                     label,
-                    style = TypeScale.LABEL.style(if (isSelected) t.text.c() else t.textDim.c()).copy(
+                    style = TypeScale.LABEL.style(fg).copy(
                         fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
                     ),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
+            }
+        }
+    }
+}
+
+/** Smooth rounded progress indicator shared across transfer queues and plan usage bars. */
+@Composable
+fun CoucouProgressBar(
+    progress: Float,
+    color: Color,
+    modifier: Modifier = Modifier,
+    trackColor: Color = tokens().panel2.c(),
+    height: Dp = 6.dp,
+    minFraction: Float = 0f,
+) {
+    val reduced = reducedMotion()
+    val target = progress.coerceIn(minFraction, 1f)
+    val animated by animateFloatAsState(
+        targetValue = target,
+        animationSpec = if (reduced) snap() else spring(dampingRatio = 0.88f, stiffness = 280f),
+        label = "progress",
+    )
+    Box(
+        modifier
+            .fillMaxWidth()
+            .height(height)
+            .clip(CircleShape)
+            .background(trackColor),
+    ) {
+        if (animated > 0f) {
+            Box(
+                Modifier
+                    .fillMaxWidth(animated)
+                    .fillMaxHeight()
+                    .clip(CircleShape)
+                    .background(color),
+            )
+        }
+    }
+}
+
+/** Calm centered empty / status / error card inside a grouped Panel with a circular icon badge. */
+@Composable
+fun StateCard(
+    icon: IconKind,
+    title: String,
+    modifier: Modifier = Modifier,
+    body: String? = null,
+    tint: Color = tokens().textDim.c(),
+    actionLabel: String? = null,
+    onAction: (() -> Unit)? = null,
+) {
+    val t = tokens()
+    Panel(modifier) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = Spacing.INSIDE.dp, vertical = 28.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Box(
+                Modifier
+                    .size(44.dp)
+                    .clip(CircleShape)
+                    .background(tint.copy(alpha = 0.12f)),
+                contentAlignment = Alignment.Center,
+            ) {
+                CoucouIcon(icon, tint = tint, size = 20.dp)
+            }
+            Text(
+                title,
+                style = TypeScale.HEADLINE.style(t.text.c()),
+                textAlign = TextAlign.Center,
+            )
+            if (!body.isNullOrBlank()) {
+                Text(
+                    body,
+                    style = TypeScale.SECONDARY.style(t.textDim.c()),
+                    textAlign = TextAlign.Center,
+                )
+            }
+            if (!actionLabel.isNullOrBlank() && onAction != null) {
+                Spacer(Modifier.height(4.dp))
+                PillButton(actionLabel, onAction, kind = PillKind.PRIMARY)
             }
         }
     }

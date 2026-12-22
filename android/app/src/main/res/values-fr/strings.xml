@@ -691,6 +691,9 @@
     <string name="party_xmas_sub">Je te souhaite un moment tranquille, de la part de Mochi.</string>
     <string name="party_ny_sub">À une nouvelle année avec tes agents.</string>
     <string name="party_tap">Touche pour continuer</string>
+    <string name="wardrobe_filter_all">Tout</string>
+    <string name="wardrobe_filter_outfits">Accessoires</string>
+    <string name="wardrobe_filter_skins">Skins</string>
     <plurals name="widget_n_waiting">
         <item quantity="one">%1$d en attente</item>
         <item quantity="many">%1$d en attente</item>

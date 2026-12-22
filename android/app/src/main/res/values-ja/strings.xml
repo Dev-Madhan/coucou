@@ -691,6 +691,9 @@
     <string name="party_xmas_sub">穏やかな一日になりますように。Mochi より。</string>
     <string name="party_ny_sub">エージェントと迎える新しい一年に乾杯。</string>
     <string name="party_tap">タップして続ける</string>
+    <string name="wardrobe_filter_all">すべて</string>
+    <string name="wardrobe_filter_outfits">小物</string>
+    <string name="wardrobe_filter_skins">スキン</string>
     <plurals name="widget_n_waiting">
         <item quantity="other">%1$d 件が待機中</item>
     </plurals>

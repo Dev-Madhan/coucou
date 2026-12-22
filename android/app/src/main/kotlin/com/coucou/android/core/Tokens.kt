@@ -96,7 +96,7 @@ object StatusPalette {
 
 /** The spacing scale (dp): every gap, padding and gutter is one of these. */
 object Spacing {
-    val SCALE = listOf(4, 8, 12, 16, 24, 32)
+    val SCALE = listOf(4, 8, 12, 16, 20, 24, 32, 40)
     const val GUTTER = 16
     const val GAP = 12
     const val INSIDE = 16
@@ -119,7 +119,7 @@ object Radii {
 data class TypeStep(val name: String, val sizeSp: Int, val lineSp: Int, val weight: Int)
 
 object TypeScale {
-    val DISPLAY = TypeStep("display", 28, 34, 700)
+    val DISPLAY = TypeStep("display", 30, 36, 700)
     val TITLE = TypeStep("title", 20, 26, 700)
     val HEADLINE = TypeStep("headline", 16, 22, 600)
     val BODY = TypeStep("body", 15, 22, 400)

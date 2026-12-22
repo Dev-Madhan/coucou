@@ -689,7 +689,10 @@
     "party_xmas": "Mutlu Noeller",
     "party_xmas_sub": "Sakin bir gün diler, Mochi.",
     "party_ny_sub": "Ajanlarınla yeni bir yıla.",
-    "party_tap": "Devam etmek için dokun"
+    "party_tap": "Devam etmek için dokun",
+    "wardrobe_filter_all": "Tümü",
+    "wardrobe_filter_outfits": "Aksesuarlar",
+    "wardrobe_filter_skins": "Görünümler"
   },
   "plurals": {
     "widget_n_waiting": {

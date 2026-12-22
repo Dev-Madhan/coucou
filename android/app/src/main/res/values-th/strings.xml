@@ -691,6 +691,9 @@
     <string name="party_xmas_sub">ขอให้เป็นวันที่สงบสุข จาก Mochi</string>
     <string name="party_ny_sub">ขอให้ปีใหม่นี้ดีกับเอเจนต์ของคุณ</string>
     <string name="party_tap">แตะเพื่อดำเนินการต่อ</string>
+    <string name="wardrobe_filter_all">ทั้งหมด</string>
+    <string name="wardrobe_filter_outfits">เครื่องประดับ</string>
+    <string name="wardrobe_filter_skins">สกิน</string>
     <plurals name="widget_n_waiting">
         <item quantity="other">รออยู่ %1$d รายการ</item>
     </plurals>

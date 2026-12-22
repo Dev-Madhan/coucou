@@ -224,10 +224,11 @@ fun ChatScreen(
 
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 if (messages.isEmpty()) {
-                    Text(
-                        stringResource(R.string.chat_empty),
-                        Modifier.align(Alignment.Center).padding(Gutter),
-                        style = TypeScale.BODY.style(t.textDim.c()).copy(textAlign = TextAlign.Center),
+                    StateCard(
+                        icon = IconKind.CHAT,
+                        title = stringResource(R.string.chat_empty),
+                        tint = t.accent.c(),
+                        modifier = Modifier.align(Alignment.Center),
                     )
                 } else {
                     LazyColumn(
@@ -297,14 +298,15 @@ fun ChatScreen(
 private fun Bubble(m: ChatMessage) {
     val t = tokens()
     if (m.role == ChatRole.USER) {
+        val shape = RoundedCornerShape(18.dp, 18.dp, 6.dp, 18.dp)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
             SelectionContainer {
                 Text(
                     m.text,
                     Modifier.widthIn(max = 300.dp)
-                        .clip(RoundedCornerShape(18.dp, 18.dp, 4.dp, 18.dp))
-                        .background(t.panel2.c())
-                        .border(1.dp, t.line.c(), RoundedCornerShape(18.dp, 18.dp, 4.dp, 18.dp))
+                        .clip(shape)
+                        .background(t.accent.c().copy(alpha = 0.14f))
+                        .border(0.8.dp, t.accent.c().copy(alpha = 0.28f), shape)
                         .padding(horizontal = 16.dp, vertical = 11.dp),
                     style = TypeScale.BODY.style(t.text.c()).copy(lineHeight = 22.sp),
                 )
@@ -322,20 +324,27 @@ private fun Bubble(m: ChatMessage) {
     }
 }
 
-/** The three dots of the animated typing indicator. */
+/** The three dots of the animated typing indicator, respecting reduced motion. */
 @Composable
 private fun TypingDots() {
-    val transition = rememberInfiniteTransition(label = "typing")
-    val phase by transition.animateFloat(
-        initialValue = 0f, targetValue = 3f,
-        animationSpec = infiniteRepeatable(tween(1200, easing = LinearEasing), RepeatMode.Restart), label = "dots",
-    )
+    val reduced = reducedMotion()
+    val phase = if (reduced) {
+        1f
+    } else {
+        val transition = rememberInfiniteTransition(label = "typing")
+        val value by transition.animateFloat(
+            initialValue = 0f, targetValue = 3f,
+            animationSpec = infiniteRepeatable(tween(1200, easing = LinearEasing), RepeatMode.Restart), label = "dots",
+        )
+        value
+    }
     Row(Modifier.padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         repeat(3) { i ->
-            val on = phase.toInt() == i
+            val distance = kotlin.math.abs(phase - i).coerceAtMost(1.5f)
+            val alpha = (1f - distance * 0.45f).coerceIn(0.3f, 1f)
             Box(
                 Modifier.size(8.dp).clip(CircleShape)
-                    .background(tokens().textDim.c().copy(alpha = if (on) 1f else 0.3f)),
+                    .background(tokens().textDim.c().copy(alpha = alpha)),
             )
         }
     }

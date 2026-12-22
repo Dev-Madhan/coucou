@@ -689,7 +689,10 @@
     "party_xmas": "Selamat Natal",
     "party_xmas_sub": "Semoga harimu tenang, salam dari Mochi.",
     "party_ny_sub": "Untuk tahun baru bersama agen Anda.",
-    "party_tap": "Ketuk untuk melanjutkan"
+    "party_tap": "Ketuk untuk melanjutkan",
+    "wardrobe_filter_all": "Semua",
+    "wardrobe_filter_outfits": "Aksesori",
+    "wardrobe_filter_skins": "Skin"
   },
   "plurals": {
     "widget_n_waiting": {

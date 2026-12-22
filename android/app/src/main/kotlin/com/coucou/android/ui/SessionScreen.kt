@@ -1,9 +1,11 @@
 package com.coucou.android.ui
 
 import android.os.SystemClock
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -49,10 +51,11 @@ fun SessionScreen(model: AppModel, pillId: String, onBack: () -> Unit) {
     val s = model.sessions.firstOrNull { it.pillId == pillId }
     val clock = remember { { SystemClock.elapsedRealtimeNanos() / 1e6 } }
     val engine = remember(pillId) { MochiEngine(clock) }
+    val t = tokens()
     if (s == null) {
-        Column(Modifier.fillMaxSize().padding(horizontal = Gutter)) {
+        Column(Modifier.fillMaxSize().background(t.bg.c()).padding(horizontal = Gutter), verticalArrangement = Arrangement.spacedBy(Gap)) {
             ScreenTitle(stringResource(R.string.session_details), onBack)
-            Text(stringResource(R.string.session_ended), Modifier.padding(Gutter), style = TypeScale.BODY.style(tokens().textDim.c()))
+            StateCard(icon = IconKind.ACTIVITY, title = stringResource(R.string.session_ended))
         }
         return
     }
@@ -60,11 +63,14 @@ fun SessionScreen(model: AppModel, pillId: String, onBack: () -> Unit) {
     // Its own colour, like on Home: the Mochi's body, the glow's state colour stays Louis's.
     engine.bodyColor = HomePanel.colorHex(s)?.let { HomePanel.rgb(it) }
     val name = s.agent.ifBlank { Pills.byId(s.pillId)?.name.orEmpty() }
-    val accent = HomePanel.colorHex(s)?.let { HomePanel.rgb(it) }?.let(::rgbColor) ?: tokens().text.c()
-    val t = tokens()
+    val accent = HomePanel.colorHex(s)?.let { HomePanel.rgb(it) }?.let(::rgbColor) ?: t.text.c()
     val busy = s.state == BotState.WORKING || s.state == BotState.THINKING || s.state == BotState.SEARCHING
 
-    LazyColumn(Modifier.fillMaxSize().padding(horizontal = Gutter), verticalArrangement = Arrangement.spacedBy(Gap)) {
+    LazyColumn(
+        Modifier.fillMaxSize().background(t.bg.c()).padding(horizontal = Gutter),
+        contentPadding = PaddingValues(top = 4.dp, bottom = BarClearance),
+        verticalArrangement = Arrangement.spacedBy(Gap),
+    ) {
         item { ScreenTitle(name, onBack) }
         item {
             Panel(wash = MochiConst.STATES[s.state]?.color?.let(::rgbColor)) {
@@ -101,7 +107,7 @@ fun SessionScreen(model: AppModel, pillId: String, onBack: () -> Unit) {
                             trailing = {
                                 Text(
                                     stringResource(R.string.files_counts, f.added, f.removed), maxLines = 1,
-                                    style = TypeScale.SECONDARY.style(t.textDim.c()).copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace),
+                                    style = TypeScale.SECONDARY.style(t.textDim.c()).copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace).tnum(),
                                 )
                             },
                         )

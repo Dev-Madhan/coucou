@@ -691,6 +691,9 @@
     <string name="party_xmas_sub">أتمنى لك يومًا هادئًا، من Mochi.</string>
     <string name="party_ny_sub">في عام جديد مع وكلائك.</string>
     <string name="party_tap">المس للمتابعة</string>
+    <string name="wardrobe_filter_all">الكل</string>
+    <string name="wardrobe_filter_outfits">الإكسسوارات</string>
+    <string name="wardrobe_filter_skins">المظاهر</string>
     <plurals name="widget_n_waiting">
         <item quantity="zero">%1$d بالانتظار</item>
         <item quantity="one">%1$d بالانتظار</item>

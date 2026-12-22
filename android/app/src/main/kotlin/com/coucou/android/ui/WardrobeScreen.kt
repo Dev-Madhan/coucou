@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,6 +28,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -168,7 +170,15 @@ fun WardrobeScreen(model: AppModel, onBack: () -> Unit) {
     val following = s.outfit == Wardrobe.FOLLOW
     val today = LocalDate.now()
     val seasonal = Wardrobe.seasonal(today)
-    val items = remember { Wardrobe.allSelections() }
+    val allItems = remember { Wardrobe.allSelections() }
+    var category by rememberSaveable { mutableStateOf("all") }
+    val items = remember(allItems, category) {
+        when (category) {
+            "outfits" -> allItems.filterNot { Skins.isSkinSelection(it) }
+            "skins" -> allItems.filter { Skins.isSkinSelection(it) }
+            else -> allItems
+        }
+    }
     val activeLabel = selectionLabel(model.outfitSelection, lang)
     val pcName = model.desktopName ?: stringResource(R.string.app_name)
 
@@ -251,6 +261,17 @@ fun WardrobeScreen(model: AppModel, onBack: () -> Unit) {
                     )
                 }
             }
+            item {
+                SegmentedControl(
+                    options = listOf(
+                        "all" to stringResource(R.string.wardrobe_filter_all),
+                        "outfits" to stringResource(R.string.wardrobe_filter_outfits),
+                        "skins" to stringResource(R.string.wardrobe_filter_skins),
+                    ),
+                    selected = category,
+                    onSelect = { category = it },
+                )
+            }
             item { SectionHeading(stringResource(R.string.wardrobe_count, items.size)) }
             items(rows) { row ->
                 Row(horizontalArrangement = Arrangement.spacedBy(Gap), modifier = Modifier.fillMaxWidth()) {
@@ -261,6 +282,7 @@ fun WardrobeScreen(model: AppModel, onBack: () -> Unit) {
                             OutfitCell(
                                 label = label,
                                 chosen = chosen,
+                                tag = if (id == "auto") stringResource(R.string.wardrobe_auto_tag) else null,
                                 onClick = {
                                     sentToComputer = null
                                     model.updateSettings(s.copy(outfit = id))
@@ -268,15 +290,7 @@ fun WardrobeScreen(model: AppModel, onBack: () -> Unit) {
                             ) {
                                 when {
                                     id == "none" -> NoOutfitIcon(56.dp)
-                                    id == "auto" -> Box(contentAlignment = Alignment.BottomCenter) {
-                                        OutfitIcon(seasonal, 56.dp)
-                                        Text(
-                                            stringResource(R.string.wardrobe_auto_tag),
-                                            Modifier.background(androidx.compose.ui.graphics.Color(0x99000000), RoundedCornerShape(50)).padding(horizontal = 6.dp, vertical = 1.dp),
-                                            style = TypeScale.LABEL.style(androidx.compose.ui.graphics.Color.White),
-                                            maxLines = 1,
-                                        )
-                                    }
+                                    id == "auto" -> OutfitIcon(seasonal, 56.dp)
                                     Skins.isSkinSelection(id) -> SkinIcon(id, 56.dp)
                                     else -> OutfitIcon(Wardrobe.outfitOf(id), 56.dp)
                                 }
@@ -292,19 +306,49 @@ fun WardrobeScreen(model: AppModel, onBack: () -> Unit) {
 }
 
 @Composable
-private fun OutfitCell(label: String, chosen: Boolean, onClick: () -> Unit, icon: @Composable () -> Unit) {
+private fun OutfitCell(label: String, chosen: Boolean, onClick: () -> Unit, tag: String? = null, icon: @Composable () -> Unit) {
     val t = tokens()
-    val shape = RoundedCornerShape(Radii.PANEL.dp)
+    val shape = RoundedCornerShape(Radii.GROUPED.dp)
     val selectedText = stringResource(R.string.wardrobe_selected)
-    Column(
+    Box(
         Modifier.fillMaxWidth().heightIn(min = Spacing.MIN_TOUCH.dp).clip(shape).background(t.panel.c())
-            .border(if (chosen) 2.dp else 1.dp, if (chosen) t.accent.c() else t.line.c(), shape)
+            .border(if (chosen) 2.dp else 0.8.dp, if (chosen) t.accent.c() else t.line.c(), shape)
             .clickable(role = Role.RadioButton, onClick = onClick)
-            .semantics { selected = chosen; contentDescription = if (chosen) "$label, $selectedText" else label }
-            .padding(vertical = 12.dp, horizontal = 4.dp),
-        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp),
+            .semantics { selected = chosen; contentDescription = if (chosen) "$label, $selectedText" else label },
     ) {
-        icon()
-        Text(label, style = TypeScale.LABEL.style(t.text.c()), maxLines = 2, textAlign = TextAlign.Center, overflow = TextOverflow.Ellipsis)
+        Column(
+            Modifier.fillMaxWidth().padding(vertical = 12.dp, horizontal = 4.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            icon()
+            Text(label, style = TypeScale.LABEL.style(t.text.c()), maxLines = 2, textAlign = TextAlign.Center, overflow = TextOverflow.Ellipsis)
+        }
+        if (tag != null) {
+            Text(
+                tag,
+                Modifier
+                    .align(Alignment.TopStart)
+                    .padding(6.dp)
+                    .clip(CircleShape)
+                    .background(t.panel2.c())
+                    .padding(horizontal = 6.dp, vertical = 1.dp),
+                style = TypeScale.LABEL.style(t.textDim.c()),
+                maxLines = 1,
+            )
+        }
+        if (chosen) {
+            Box(
+                Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(6.dp)
+                    .size(18.dp)
+                    .clip(CircleShape)
+                    .background(t.accent.c()),
+                contentAlignment = Alignment.Center,
+            ) {
+                CoucouIcon(IconKind.CHECK, tint = t.onAccent.c(), size = 12.dp)
+            }
+        }
     }
 }

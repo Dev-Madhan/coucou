@@ -25,6 +25,7 @@ import com.coucou.android.core.TypeScale
 import com.coucou.android.drop.ActiveTransferUiState
 import com.coucou.android.drop.TransferDirection
 import com.coucou.android.drop.TransferStatus
+import com.coucou.android.ui.CoucouProgressBar
 import com.coucou.android.ui.PillButton
 import com.coucou.android.ui.PillKind
 import com.coucou.android.ui.c
@@ -90,21 +91,13 @@ fun CoudropTransferRow(
             )
         }
 
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .height(4.dp)
-                .clip(CircleShape)
-                .background(t.panel2.c()),
-        ) {
-            Box(
-                Modifier
-                    .fillMaxWidth(state.progress.coerceIn(0.02f, 1f))
-                    .fillMaxHeight()
-                    .clip(CircleShape)
-                    .background(barColor),
-            )
-        }
+        CoucouProgressBar(
+            progress = state.progress,
+            color = barColor,
+            trackColor = t.panel2.c(),
+            height = 5.dp,
+            minFraction = 0.02f,
+        )
 
         Row(
             modifier = Modifier.fillMaxWidth(),

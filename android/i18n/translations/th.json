@@ -689,7 +689,10 @@
     "party_xmas": "สุขสันต์วันคริสต์มาส",
     "party_xmas_sub": "ขอให้เป็นวันที่สงบสุข จาก Mochi",
     "party_ny_sub": "ขอให้ปีใหม่นี้ดีกับเอเจนต์ของคุณ",
-    "party_tap": "แตะเพื่อดำเนินการต่อ"
+    "party_tap": "แตะเพื่อดำเนินการต่อ",
+    "wardrobe_filter_all": "ทั้งหมด",
+    "wardrobe_filter_outfits": "เครื่องประดับ",
+    "wardrobe_filter_skins": "สกิน"
   },
   "plurals": {
     "widget_n_waiting": {

@@ -689,7 +689,10 @@
     "party_xmas": "圣诞快乐",
     "party_xmas_sub": "祝你度过平静的一天，来自 Mochi。",
     "party_ny_sub": "为与你的代理一起度过的新一年干杯。",
-    "party_tap": "点按继续"
+    "party_tap": "点按继续",
+    "wardrobe_filter_all": "全部",
+    "wardrobe_filter_outfits": "配饰",
+    "wardrobe_filter_skins": "皮肤"
   },
   "plurals": {
     "widget_n_waiting": {

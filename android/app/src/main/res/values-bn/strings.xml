@@ -691,6 +691,9 @@
     <string name="party_xmas_sub">আপনাকে শান্ত একটি দিনের শুভেচ্ছা, Mochi-র পক্ষ থেকে।</string>
     <string name="party_ny_sub">আপনার এজেন্টদের সঙ্গে নতুন বছরের জন্য।</string>
     <string name="party_tap">চালিয়ে যেতে ট্যাপ করুন</string>
+    <string name="wardrobe_filter_all">সব</string>
+    <string name="wardrobe_filter_outfits">আনুষাঙ্গিক</string>
+    <string name="wardrobe_filter_skins">স্কিন</string>
     <plurals name="widget_n_waiting">
         <item quantity="one">%1$d টি অপেক্ষায়</item>
         <item quantity="other">%1$d টি অপেক্ষায়</item>

@@ -8,6 +8,7 @@ import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { DEFAULT_SETTINGS, type Settings } from "./state";
 import type { RecapHistory, RecapPrefs } from "../recap/summary";
 import type { SpotifyState } from "./spotify";
+import type { YandexMusicState } from "./yandex-music";
 import type { UpdateStatus } from "./update";
 import type { WaIslandView, WaSettingsView, WaTestResult } from "./whatsapp";
 
@@ -58,7 +59,7 @@ export interface PhoneRelayStatus {
   url: string;
   hasAccess: boolean;
   state: PhoneRelayState;
-  /** The relay settings are shown: for testers (COUCOU_RELAY_SETTINGS=1), or when a relay is already on. */
+  /** The relay settings are shown (the computer decides; since Android 0.7.0 it always does). */
   shown: boolean;
 }
 
@@ -348,6 +349,10 @@ export interface PhoneAnswersStatus {
   enabled: boolean;
 }
 
+export interface PhoneMemoryStatus {
+  enabled: boolean;
+}
+
 export const Bridge = {
   boot: async (): Promise<BootInfo | null> => {
     if (!IS_TAURI) {
@@ -553,6 +558,9 @@ export const Bridge = {
   phoneAnswersStatus: () => call<PhoneAnswersStatus>("phone_answers_status"),
   /** Off by default; only from the switch in Settings. Phones are reconnected so they learn about it. */
   phoneAnswersSetEnabled: (enabled: boolean) => callOrThrow<PhoneAnswersStatus>("phone_answers_set_enabled", { enabled }),
+  phoneMemoryStatus: () => call<PhoneMemoryStatus>("phone_memory_status"),
+  /** Off by default; only from the switch in Settings. Phones are reconnected so they learn about it. */
+  phoneMemorySetEnabled: (enabled: boolean) => callOrThrow<PhoneMemoryStatus>("phone_memory_set_enabled", { enabled }),
   phoneDiffsStatus: () => call<PhoneDiffsStatus>("phone_diffs_status"),
   /** Off by default; only from the switch in Settings. Phones are reconnected so they learn about it. */
   phoneDiffsSetEnabled: (enabled: boolean) => callOrThrow<PhoneDiffsStatus>("phone_diffs_set_enabled", { enabled }),
@@ -755,6 +763,12 @@ export const Bridge = {
   whatsappTest: () => call<WaTestResult>("whatsapp_test"),
   /** "Install WhatsApp" / "Update": GOWA from its GitHub releases, on this click only. */
   whatsappInstall: () => call<void>("whatsapp_install"),
+  // ── Yandex Music (src-tauri/src/yandex_music.rs) ──────────────────────────
+  yandexMusicRefresh: () => call<YandexMusicState | null>("yandex_music_refresh"),
+  yandexMusicControl: (action: YandexMusicAction, value?: number) =>
+    call<boolean>("yandex_music_control", { action, value: value ?? null }),
+  yandexMusicOpen: () => call<boolean>("yandex_music_open"),
+  yandexMusicInstalled: () => call<boolean>("yandex_music_installed"),
 
   // ── New versions (src-tauri/src/update.rs) ────────────────────────────────
   updateStatus: () => call<UpdateStatus>("update_status"),
@@ -823,6 +837,8 @@ export interface BatteryStatusDto {
 }
 
 export type SpotifyAction = "playPause" | "next" | "previous" | "seek" | "shuffle" | "repeat" | "volume";
+
+export type YandexMusicAction = "playPause" | "next" | "previous" | "seek" | "volume";
 
 export type ShortcutStatus =
   | "active" | "off" | "inUse" | "duplicate" | "invalid"

@@ -110,6 +110,9 @@ windows = { version = "0.61", features = [
 ] }
 # The clipboard for Flow dictation, kept out of the clipboard history. MIT/Apache-2.0.
 arboard = { version = "3.6", default-features = false }
+# Privacy formats password managers set so clipboard/Copies watchers ignore sensitive copies.
+# Same crate version arboard already depends on, so nothing new is fetched.
+clipboard-win = { version = "5.3.1", features = ["std"] }
 
 [target.'cfg(not(windows))'.dependencies]
 tauri-plugin-single-instance = "2"

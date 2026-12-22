@@ -111,6 +111,7 @@ export const INTEGRATIONS: IntegrationDef[] = [
     fields: [{ key: "calcom-api-key", label: N_("API key"), placeholder: "cal_…", secret: true }],
   },
   { id: "integration_spotify", name: "Spotify", color: "#1DB954", fields: [] },
+  { id: "integration_yandex_music", name: N_("Yandex Music"), color: "#FFEE00", fields: [] },
   {
     id: "integration_coucoudoro",
     name: "Coucoudoro",
@@ -179,6 +180,20 @@ export function integrationsSection(ctx: IntegrationsContext): HTMLElement {
       .catch(() => {
         spotifyInstalled = false;
         for (const fn of spotifyRefreshers) fn();
+      });
+  }
+
+  let yandexMusicInstalled: boolean | null = null;
+  const yandexMusicRefreshers: (() => void)[] = [];
+  if (typeof Bridge.yandexMusicInstalled === "function") {
+    void Bridge.yandexMusicInstalled()
+      .then((ok) => {
+        yandexMusicInstalled = ok ?? false;
+        for (const fn of yandexMusicRefreshers) fn();
+      })
+      .catch(() => {
+        yandexMusicInstalled = false;
+        for (const fn of yandexMusicRefreshers) fn();
       });
   }
 
@@ -253,6 +268,14 @@ export function integrationsSection(ctx: IntegrationsContext): HTMLElement {
         statusTextEl.textContent = installed ? t("Installed") : t("Not installed");
         return;
       }
+      if (def.id === "integration_yandex_music") {
+        const installed = yandexMusicInstalled === true;
+        statusLine.classList.toggle("is-ok", installed);
+        statusLine.classList.toggle("is-warn", false);
+        statusLine.classList.toggle("is-muted", !installed);
+        statusTextEl.textContent = installed ? t("Installed") : t("Not installed");
+        return;
+      }
       if (def.id === "integration_coucoudoro") {
         statusLine.classList.remove("is-muted", "is-warn");
         statusLine.classList.add("is-ok");
@@ -283,6 +306,7 @@ export function integrationsSection(ctx: IntegrationsContext): HTMLElement {
     };
 
     if (def.id === "integration_spotify") spotifyRefreshers.push(updateStatus);
+    if (def.id === "integration_yandex_music") yandexMusicRefreshers.push(updateStatus);
 
     if (drawer && disclosureBtn) {
       const setOpen = (next: boolean) => {

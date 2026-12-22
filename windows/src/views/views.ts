@@ -39,6 +39,8 @@ import { buildCoudrop } from "./coudrop";
 import { buildClipboard } from "./clipboard";
 import { buildSpotifyCard } from "./spotify";
 import { SPOTIFY_ID } from "../core/spotify";
+import { buildYandexMusicCard } from "./yandex-music";
+import { YANDEX_MUSIC_ID } from "../core/yandex-music";
 import { buildWhatsAppCard } from "./whatsapp";
 import { WHATSAPP_ID } from "../core/whatsapp";
 import { MAIL_ID } from "../core/mail";
@@ -257,7 +259,7 @@ export function buildHeader(actions: ViewActions): ViewHost {
     for (const t of tasks) {
       let entry = pillMap.get(t.id);
       if (!entry) {
-        const bot = createMiniBot(t, 18, t.id === SPOTIFY_ID ? () => State.spotifyPlaying : undefined);
+        const bot = createMiniBot(t, 18, t.id === SPOTIFY_ID ? () => State.spotifyPlaying : t.id === YANDEX_MUSIC_ID ? () => State.yandexMusicPlaying : undefined);
         const badgeWrap = h("span", { class: "header-mochi-badge-wrap" });
         const pill = h(
           "div",
@@ -364,6 +366,7 @@ function buildOverview(actions: ViewActions): ViewHost {
   // Spotify's card is kept and updated in place: the progress bar
   // runs on, and a slider being dragged must not be rebuilt under the pointer.
   const spotifyCard = buildSpotifyCard();
+  const yandexMusicCard = buildYandexMusicCard();
   // WhatsApp's card too: its reply field keeps the draft and the keyboard while messages arrive.
   // Mail's card too (classic Outlook): the search field keeps its text and the keyboard.
   const mailCard = buildMailCard({ keyboard: (on) => actions.keyboard(on) });
@@ -380,7 +383,7 @@ function buildOverview(actions: ViewActions): ViewHost {
 
   let detailOpen = false;
   let lastFocus: string | null = null;
-  let mode: "ticker" | "card" | "plan" | "diff" | "spotify" | "whatsapp" | "mail" | "coucoudoro" | null = null;
+  let mode: "ticker" | "card" | "plan" | "diff" | "spotify" | "whatsapp" | "mail" | "coucoudoro" | "yandex" | null = null;
   let cardKey = "";
   /** The list row highlighted at the last sync, to scroll only when it moves. */
   let shownSelection: number | null = null;
@@ -537,6 +540,14 @@ function buildOverview(actions: ViewActions): ViewHost {
           cardKey = "";
         }
         spotifyCard.sync();
+      } else if (task && task.id === YANDEX_MUSIC_ID) {
+        if (mode !== "yandex") {
+          clear(leftBody);
+          leftBody.append(yandexMusicCard.el);
+          mode = "yandex";
+          cardKey = "";
+        }
+        yandexMusicCard.sync();
       } else if (task && task.id === MAIL_ID) {
         if (mode !== "mail") {
           clear(leftBody);
@@ -578,7 +589,7 @@ function buildOverview(actions: ViewActions): ViewHost {
         }
       }
 
-      jump.style.display = detailOpen || mode === "plan" || mode === "diff" || mode === "coucoudoro" || mode === "spotify" ? "none" : "";
+      jump.style.display = detailOpen || mode === "plan" || mode === "diff" || mode === "coucoudoro" || mode === "spotify" || mode === "yandex" ? "none" : "";
 
       // Ctrl+↓ Ctrl+↑ walk the open GitHub list (cardItemCount / cardSelection).
       const rows = mode === "card" ? listRows(leftBody) : [];

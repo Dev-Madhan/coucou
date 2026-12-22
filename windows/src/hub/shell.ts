@@ -17,7 +17,10 @@ import { searchSettings, type SettingsSearchHit } from "./search";
 export type PageId =
   | "dictation" | "notes" | "insights" | "dictionary" | "snippets" | "styles" | "flowsettings"
   | "room" | "general" | "wardrobe" | "appearance" | "pills" | "agents" | "chat" | "voice" | "integrations" | "phone" | "coudrop" | "shortcuts"
-  | "mailOverview" | "mailRules" | "mailBanned" | "mailVIP";
+  | "mailOverview" | "mailRules" | "mailBanned" | "mailVIP"
+  | "mochisTeam" | "mochisResults" | "mochisCloud"
+  | "memorySearch" | "memoryGraph" | "memoryRecurrences" | "clips" | "memoryUsage" | "memorySettings"
+  | "plans";
 
 interface PageDef {
   id: PageId;
@@ -60,7 +63,26 @@ export const MAIL_PAGES: PageDef[] = [
   { id: "mailVIP", icon: "star", title: () => t("VIP") },
 ];
 
-const ALL = [...FLOW_PAGES, ...NOTCH_PAGES, ...MAIL_PAGES];
+/** The Mochis: small agents that wake up on their own (brain). */
+export const MOCHI_PAGES: PageDef[] = [
+  { id: "mochisTeam", icon: "people", title: () => t("Team") },
+  { id: "mochisResults", icon: "tray", title: () => t("Results") },
+  { id: "mochisCloud", icon: "cloud", title: () => t("Cloud") },
+];
+
+/** The memory: what you did with your AIs, searchable, and given back to them. */
+export const MEMORY_PAGES: PageDef[] = [
+  { id: "memorySearch", icon: "search", title: () => t("Search") },
+  { id: "memoryGraph", icon: "graph", title: () => t("Graph") },
+  { id: "memoryRecurrences", icon: "repeat", title: () => t("Patterns") },
+  { id: "clips", icon: "copy", title: () => t("Copies") },
+  { id: "memoryUsage", icon: "chart", title: () => t("Usage") },
+  { id: "memorySettings", icon: "archive", title: () => t("Sources") },
+];
+
+export const PLANS_PAGE: PageDef = { id: "plans", icon: "sparkles", title: () => t("Plans") };
+
+const ALL = [...FLOW_PAGES, ...NOTCH_PAGES, ...MAIL_PAGES, ...MOCHI_PAGES, ...MEMORY_PAGES, PLANS_PAGE];
 
 /** What a page gets to draw itself and reach the rest of the window. */
 export interface HubContext {
@@ -341,6 +363,9 @@ export async function startHub(root: HTMLElement, opts: HubOptions) {
   group("Flow", FLOW_PAGES);
   const notchGroup = group(t("Notch"), NOTCH_PAGES);
   if (status.platform === "windows") group("Mail", MAIL_PAGES);
+  const mochisGroup = group("Mochis", MOCHI_PAGES);
+  const memoryGroup = group(t("Memory"), MEMORY_PAGES);
+  const plansGroup = group(t("Plans"), [PLANS_PAGE]);
 
   function renderSearchResults() {
     clear(resultsContainer);
@@ -470,6 +495,9 @@ export async function startHub(root: HTMLElement, opts: HubOptions) {
         if (label) label.textContent = p.title();
       }
       notchGroup.textContent = t("Notch");
+      mochisGroup.textContent = "Mochis";
+      memoryGroup.textContent = t("Memory");
+      plansGroup.textContent = t("Plans");
       drawStatus();
       updateNavIndicator(false);
       void show(current);

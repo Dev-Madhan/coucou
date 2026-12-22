@@ -421,9 +421,18 @@ mod win {
         }
     }
 
+    /// Password managers and Flow mark what no clipboard watcher should store.
+    fn secret_on_clipboard() -> bool {
+        ["ExcludeClipboardContentFromMonitorProcessing", "Clipboard Viewer Ignore", "CanIncludeInClipboardHistory"]
+            .iter()
+            .any(|name| clipboard_win::register_format(name).is_some_and(|f| clipboard_win::is_format_avail(f.get())))
+    }
+
     fn on_clipboard_update(app: AppHandle, hwnd: HWND) {
         let s = store();
-        if !s.monitoring.load(Ordering::Relaxed) {
+        let clips_watching = crate::clips::watching();
+        let history_watching = s.monitoring.load(Ordering::Relaxed);
+        if !history_watching && !clips_watching {
             return;
         }
 
@@ -434,8 +443,16 @@ mod win {
             return; // duplicate message
         }
 
+        // Never store password-manager or excluded clipboard items.
+        if secret_on_clipboard() {
+            return;
+        }
+
         // Classify
         let item = if has_image() {
+            if !history_watching {
+                return;
+            }
             if !open_clipboard_retry(hwnd, 5) {
                 return;
             }
@@ -473,6 +490,15 @@ mod win {
                 Some(t) if !t.trim().is_empty() => t,
                 _ => return,
             };
+            if crate::flow::paste::is_own(&text) {
+                return;
+            }
+            if clips_watching {
+                crate::clips::record_text(&text);
+            }
+            if !history_watching {
+                return;
+            }
             let hash = sha256_hex(text.as_bytes());
             let (kind, preview) = classify_text(&text);
             let wc = word_count(&text);

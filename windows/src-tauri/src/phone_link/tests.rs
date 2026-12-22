@@ -32,7 +32,7 @@ struct Recorder(Mutex<Vec<(String, bool)>>, Mutex<Vec<(String, Value)>>, Mutex<V
 impl Host for Recorder {
     /// Stands in for the island's launcher: records the folder and the prompt it was handed. A folder named
     /// "…/broken" does not open, as when no terminal starts.
-    fn launch(&self, folder: &str, prompt: &str) -> bool {
+    fn launch(&self, folder: &str, prompt: &str, _agent: &str) -> bool {
         self.3.lock().unwrap().push((folder.to_string(), prompt.to_string()));
         !folder.ends_with("broken")
     }
@@ -1877,10 +1877,12 @@ fn every_secret_the_phone_link_stores_is_in_the_keystores_key_list() {
     ] {
         assert!(crate::secrets::INTERNAL_KEYS.contains(&key), "{key} is not in secrets::INTERNAL_KEYS");
     }
-    // And nothing in the list is a stray: each one is used by the phone link, or by WhatsApp
-    // (checked in whatsapp/mod.rs).
+    // And nothing in the list is a stray: each one is used by the phone link, by coucou-brain
+    // (brain.rs), or by WhatsApp (checked in whatsapp/mod.rs).
     let whatsapp = crate::secrets::INTERNAL_KEYS.iter().filter(|k| k.starts_with("whatsapp-")).count();
-    assert_eq!(crate::secrets::INTERNAL_KEYS.len() - whatsapp, 6);
+    let brain = crate::secrets::INTERNAL_KEYS.iter().filter(|k| k.starts_with("brain-")).count();
+    assert_eq!(brain, 2);
+    assert_eq!(crate::secrets::INTERNAL_KEYS.len() - whatsapp - brain, 6);
 }
 
 #[test]
@@ -2234,8 +2236,8 @@ mod launch {
         // mod.rs: the phone's request ends in launch::launch_from_phone, the island's own launcher in the standard
         // permission mode (launch.rs tests the mode). No second launcher, no Command, no shell here.
         let source = include_str!("mod.rs").replace("\r\n", "\n");
-        let body = source.split("fn launch(&self, folder: &str, prompt: &str) -> bool {").nth(1).unwrap().split("\n    }\n").next().unwrap();
-        assert!(body.contains("crate::launch::launch_from_phone(folder, prompt)"), "{body}");
+        let body = source.split("fn launch(&self, folder: &str, prompt: &str, agent: &str) -> bool {").nth(1).unwrap().split("\n    }\n").next().unwrap();
+        assert!(body.contains("crate::launch::launch_from_phone(folder, prompt, agent)"), "{body}");
         assert!(!body.contains("launch_session"), "never the island's own mode: {body}");
         assert!(!body.contains("{prompt") && !body.contains("prompt)\")"), "the prompt is not logged: {body}");
         for file in [source.as_str(), include_str!("hub.rs"), include_str!("server.rs")] {

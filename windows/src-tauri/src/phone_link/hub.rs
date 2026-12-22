@@ -83,10 +83,20 @@ pub trait Host: Send + Sync {
 
     fn answer(&self, _request_id: &str, _answers: &serde_json::Map<String, serde_json::Value>) {}
 
-    /// A phone asked for a new Claude Code session in `folder` (one of the island's projects, never a path the phone
-    /// typed) with `prompt`. The app opens the terminal with the island's own launcher (launch.rs); true if it started.
-    fn launch(&self, _folder: &str, _prompt: &str) -> bool {
+    /// A phone asked for a new session in `folder` (one of the island's projects, never a path the phone typed) with
+    /// `prompt`, for `agent`: one of [`LAUNCH_AGENTS`], already checked.
+    fn launch(&self, _folder: &str, _prompt: &str, _agent: &str) -> bool {
         false
+    }
+
+    /// The agents this computer can start from a phone, as ids of [`LAUNCH_AGENTS`].
+    fn agents(&self) -> Vec<&'static str> {
+        vec!["claude"]
+    }
+
+    /// A phone searched the Memory of this computer (`query` is clean and 1 to 200 characters).
+    fn memory_search(&self, _query: &str) -> Result<Vec<MemoryItem>, &'static str> {
+        Err("unavailable")
     }
 
     /// Vayli Drop file transfer event from phone.
@@ -97,6 +107,15 @@ pub trait Host: Send + Sync {
 
     /// Phone updated Mochi's wardrobe choice (validated outfit or `skin:<id>`).
     fn set_prefs(&self, _outfit: &str) {}
+}
+
+/// One answer to a memory search, as the host found it.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct MemoryItem {
+    pub title: String,
+    pub snippet: String,
+    pub date: String,
+    pub source: String,
 }
 
 /// One file a session changed, as the island has it. Only its name (never a path) is kept.
@@ -621,6 +640,8 @@ struct Sub {
     diff_asks: Vec<u64>,
     /// The phone asked for `launch` and the user's switch was on when it connected.
     launch: bool,
+    /// The phone asked for `memory` and the user's switch was on when it connected.
+    memory: bool,
     /// Vayli Drop file receive capability.
     drop: bool,
     /// Mochi's room live telemetry capability.
@@ -644,6 +665,8 @@ pub struct Caps {
     pub services: Vec<String>,
     /// Starting a Claude Code session from the phone.
     pub launch: bool,
+    /// Searching the Memory of this computer from the phone (read only).
+    pub memory: bool,
     pub drop: bool,
     pub room: bool,
     pub device_name: String,
@@ -670,6 +693,10 @@ struct Inner {
     launches: Vec<u64>,
     /// The ids of the last `launch` messages handled, so one that arrives twice starts one session.
     launch_ids: Vec<String>,
+    /// When a phone searched the memory lately (ms), all phones together.
+    memory_asks: Vec<u64>,
+    /// A search is running (one at a time).
+    memory_busy: bool,
     subs: Vec<Sub>,
     next_sub: u64,
 }
@@ -791,7 +818,7 @@ impl Hub {
 
     /// Like [`subscribe`], for a phone that may also have been offered `answers` and `prefs`.
     pub fn subscribe_with(&self, tx: mpsc::Sender<Out>, now: u64, caps: Caps) -> (u64, Arc<AtomicBool>) {
-        let Caps { details, answers, prefs, diffs, usage, recap, relay, services, launch, drop, room, device_name } = caps;
+        let Caps { details, answers, prefs, diffs, usage, recap, relay, services, launch, memory, drop, room, device_name } = caps;
         let mut inner = self.inner.lock().unwrap();
         expire(&mut inner, now);
         let id = inner.next_sub;
@@ -833,7 +860,7 @@ impl Hub {
         }
         if launch {
             // Always, even empty: the phone then knows there is no project to pick yet.
-            let _ = tx.try_send(Out::Line(projects_line(&inner.projects)));
+            let _ = tx.try_send(Out::Line(projects_line(&inner.projects, &agents_list(&*self.host))));
         }
         let evicted = Arc::new(AtomicBool::new(false));
         inner.subs.push(Sub {
@@ -850,6 +877,7 @@ impl Hub {
             services,
             diff_asks: Vec::new(),
             launch,
+            memory,
             drop,
             room,
             device_name,
@@ -1040,9 +1068,15 @@ struct Project {
     path: String,
 }
 
-fn projects_line(projects: &[Project]) -> Arc<str> {
+/// `claude` always, then the host's agents that are known ids, in the phone's order, each once.
+fn agents_list(host: &dyn Host) -> Vec<&'static str> {
+    let offered = host.agents();
+    LAUNCH_AGENTS.iter().copied().filter(|a| *a == "claude" || offered.contains(a)).collect()
+}
+
+fn projects_line(projects: &[Project], agents: &[&str]) -> Arc<str> {
     let list: Vec<serde_json::Value> = projects.iter().map(|p| json!({ "id": p.id, "name": p.name })).collect();
-    json!({ "type": "projects", "projects": list }).to_string().into()
+    json!({ "type": "projects", "projects": list, "agents": agents }).to_string().into()
 }
 
 fn launch_result(id: &str, refused: Option<&str>) -> Arc<str> {
@@ -1060,6 +1094,9 @@ fn clean_prompt(prompt: &str) -> String {
     let spaced: String = prompt.chars().map(|c| if c.is_control() { ' ' } else { c }).collect();
     spaced.trim().to_string()
 }
+
+/// The agents a phone may ask for: the iPhone's ids; `claude` when the phone says nothing.
+pub const LAUNCH_AGENTS: [&str; 4] = ["claude", "codex", "cursor", "antigravity"];
 
 /// 1 to 64 characters of `[A-Za-z0-9_-]`, like a chat id.
 fn valid_launch_id(id: &str) -> bool {
@@ -1092,7 +1129,7 @@ impl Hub {
             return;
         }
         inner.projects = projects;
-        let line = projects_line(&inner.projects);
+        let line = projects_line(&inner.projects, &agents_list(&*self.host));
         inner.subs.retain(|s| {
             if !s.launch {
                 return true;
@@ -1109,7 +1146,7 @@ impl Hub {
     /// answered with a `launchResult`. `enabled` is the user's switch as it is right now. Refused with a reason:
     /// `off` (the switch went off), `empty` / `too_long` (the prompt), `unknown_project` (not an id of the list this
     /// computer offers: the phone can never name a folder itself), `rate`, `failed` (the terminal did not open).
-    pub fn launch(&self, sub_id: u64, id: &str, project: &str, prompt: &str, enabled: bool, now: u64) {
+    pub fn launch(&self, sub_id: u64, id: &str, project: &str, prompt: &str, agent: Option<&str>, enabled: bool, now: u64) {
         if !valid_launch_id(id) {
             return; // nothing to answer to
         }
@@ -1133,6 +1170,8 @@ impl Hub {
                 Err("empty")
             } else if prompt.chars().count() > MAX_PROMPT_CHARS {
                 Err("too_long")
+            } else if !LAUNCH_AGENTS.contains(&agent.unwrap_or("claude")) {
+                Err("unknown_agent")
             } else if let Some(path) = inner.projects.iter().find(|p| constant_eq(p.id.as_bytes(), project.as_bytes())).map(|p| p.path.clone()) {
                 if inner.launches.len() >= LAUNCHES_PER_10_MIN {
                     Err("rate")
@@ -1146,10 +1185,100 @@ impl Hub {
         };
         // Outside the lock: the host opens the terminal.
         let refused = match verdict {
-            Ok(path) => (!self.host.launch(&path, &prompt)).then_some("failed"),
+            Ok(path) => (!self.host.launch(&path, &prompt, agent.unwrap_or("claude"))).then_some("failed"),
             Err(reason) => Some(reason),
         };
         let line = launch_result(id, refused);
+        let mut inner = self.inner.lock().unwrap();
+        if let Some(sub) = inner.subs.iter().find(|s| s.id == sub_id) {
+            if sub.tx.try_send(Out::Line(line)).is_err() {
+                sub.evicted.store(true, Ordering::SeqCst);
+                inner.subs.retain(|s| s.id != sub_id);
+            }
+        }
+    }
+}
+
+// ── Searching the memory from the phone (cap `memory`) ──
+
+pub const MAX_MEMORY_QUERY_CHARS: usize = 200;
+pub const MAX_MEMORY_ITEMS: usize = 20;
+pub const MAX_MEMORY_SNIPPET_CHARS: usize = 240;
+const MAX_MEMORY_TITLE_CHARS: usize = 120;
+pub const MEMORY_SEARCHES_PER_MINUTE: usize = 10;
+const MEMORY_WINDOW_MS: u64 = 60 * 1000;
+
+fn memory_items(items: Vec<MemoryItem>) -> Vec<serde_json::Value> {
+    items
+        .into_iter()
+        .take(MAX_MEMORY_ITEMS)
+        .map(|it| {
+            let source = if it.source == "claude" { "claude" } else { "code" };
+            json!({
+                "title": clip(&it.title.chars().filter(|c| !c.is_control()).collect::<String>(), MAX_MEMORY_TITLE_CHARS).trim(),
+                "snippet": clip(&it.snippet.chars().map(|c| if c.is_control() { ' ' } else { c }).collect::<String>(), MAX_MEMORY_SNIPPET_CHARS).trim(),
+                "date": clip(&it.date.chars().filter(|c| !c.is_control()).collect::<String>(), 16).trim(),
+                "source": source,
+            })
+        })
+        .collect()
+}
+
+fn memory_line(id: &str, outcome: Result<Vec<serde_json::Value>, &str>) -> Arc<str> {
+    match outcome {
+        Ok(items) => json!({ "type": "memoryResults", "id": id, "ok": true, "items": items }),
+        Err(err) => json!({ "type": "memoryResults", "id": id, "ok": false, "items": [], "error": err }),
+    }
+    .to_string()
+    .into()
+}
+
+impl Hub {
+    pub fn memory_search(&self, sub_id: u64, id: &str, query: &str, enabled: bool, now: u64) {
+        if !valid_launch_id(id) {
+            return;
+        }
+        let query: String = query
+            .chars()
+            .map(|c| if c.is_control() { ' ' } else { c })
+            .collect::<String>()
+            .split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ");
+        let verdict: Result<(), &'static str> = {
+            let mut inner = self.inner.lock().unwrap();
+            if !inner.subs.iter().any(|s| s.id == sub_id && s.memory) {
+                return;
+            }
+            inner.memory_asks.retain(|t| now.saturating_sub(*t) < MEMORY_WINDOW_MS);
+            if !enabled {
+                Err("off")
+            } else if query.is_empty() || query.chars().count() > MAX_MEMORY_QUERY_CHARS {
+                Err("bad_query")
+            } else if inner.memory_asks.len() >= MEMORY_SEARCHES_PER_MINUTE {
+                Err("rate")
+            } else if inner.memory_busy {
+                Err("busy")
+            } else {
+                inner.memory_asks.push(now);
+                inner.memory_busy = true;
+                Ok(())
+            }
+        };
+        let outcome: Result<Vec<serde_json::Value>, &str> = match verdict {
+            Ok(()) => {
+                struct Busy<'a>(&'a Mutex<Inner>);
+                impl Drop for Busy<'_> {
+                    fn drop(&mut self) {
+                        self.0.lock().unwrap_or_else(|e| e.into_inner()).memory_busy = false;
+                    }
+                }
+                let _busy = Busy(&self.inner);
+                self.host.memory_search(&query).map(memory_items)
+            }
+            Err(reason) => Err(reason),
+        };
+        let line = memory_line(id, outcome);
         let mut inner = self.inner.lock().unwrap();
         if let Some(sub) = inner.subs.iter().find(|s| s.id == sub_id) {
             if sub.tx.try_send(Out::Line(line)).is_err() {

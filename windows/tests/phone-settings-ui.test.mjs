@@ -196,8 +196,8 @@ test("renders compact hero status and expands full controls when Phone link is e
   // Detail sections now exist
   assert.ok(el.querySelector(".phone-services-grid"), "service visibility grid rendered");
   const allSwitches = el.find(".switch");
-  // 1 (Phone link) + 6 (Privacy & approvals) + 1 (AI chat) = 8 switches
-  assert.equal(allSwitches.length, 8);
+  // 1 (Phone link) + 7 (Privacy & approvals, incl. Memory search) + 1 (AI chat) = 9 switches
+  assert.equal(allSwitches.length, 9);
 });
 
 test("pairing drawer expands, toggles, copies link with hint, and regenerates code", async () => {

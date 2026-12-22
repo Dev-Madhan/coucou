@@ -316,6 +316,7 @@ export function phoneSection(on: boolean, makeToggle: Toggle, settings: Settings
       usageBlock(makeToggle),
       recapBlock(makeToggle),
       launchBlock(makeToggle),
+      memoryBlock(makeToggle),
     );
 
     // Column 1: Connection, optional Relay, Service visibility, File transfer
@@ -679,6 +680,16 @@ function launchBlock(makeToggle: Toggle): HTMLElement {
     makeToggle,
     Bridge.phoneLaunchStatus,
     Bridge.phoneLaunchSetEnabled,
+  );
+}
+
+function memoryBlock(makeToggle: Toggle): HTMLElement {
+  return settingToggleRow(
+    t("Let the phone search my memory"),
+    t("The phone gets titles and short excerpts, never a whole conversation."),
+    makeToggle,
+    Bridge.phoneMemoryStatus,
+    Bridge.phoneMemorySetEnabled,
   );
 }
 

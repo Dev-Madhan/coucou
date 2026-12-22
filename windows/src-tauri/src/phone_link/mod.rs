@@ -74,12 +74,29 @@ impl Host for TauriHost {
         let _ = self.app.emit_to(island::WINDOW_LABEL, "phone-link-decided", request_id.to_string());
     }
 
-    fn launch(&self, folder: &str, prompt: &str) -> bool {
+    fn launch(&self, folder: &str, prompt: &str, agent: &str) -> bool {
         // The island's own launcher (launch.rs): the same terminal, the same way of handing the prompt over (never in a
         // command line), the same check that the folder exists. Claude Code always starts in the standard permission
         // mode, whatever the computer's settings say, so it asks for approval. The prompt is not logged.
-        log::line("phone link: a phone asked for a new Claude Code session");
-        crate::launch::launch_from_phone(folder, prompt)
+        let Some(agent) = crate::launch::PhoneAgent::parse(agent) else { return false };
+        log::line(format!("phone link: a phone asked for a new {agent} session", agent = agent.program()));
+        crate::launch::launch_from_phone(folder, prompt, agent)
+    }
+
+    fn agents(&self) -> Vec<&'static str> {
+        crate::launch::PhoneAgent::IDS
+            .into_iter()
+            .filter(|id| {
+                let agent = crate::launch::PhoneAgent::parse(id);
+                agent.is_some_and(|a| a == crate::launch::PhoneAgent::Claude || crate::platform::find_on_path(a.program()).is_some())
+            })
+            .collect()
+    }
+
+    fn memory_search(&self, query: &str) -> Result<Vec<hub::MemoryItem>, &'static str> {
+        // The Memory of this computer (brain.rs), read only. Neither the question nor what was found is logged.
+        log::line("phone link: a phone searched the memory");
+        crate::phone_memory::search(query)
     }
 
     fn decide(&self, request_id: &str, allow: bool) {
@@ -149,6 +166,9 @@ impl server::Features for TauriFeatures {
     }
     fn launch(&self) -> bool {
         self.app.state::<Shared>().settings.lock().unwrap().phone_launch
+    }
+    fn memory(&self) -> bool {
+        self.app.state::<Shared>().settings.lock().unwrap().phone_memory
     }
     fn services(&self) -> Vec<String> {
         // Only ids the link knows, whatever the file held.
@@ -486,14 +506,8 @@ pub struct RelayStatus {
     /// An access key is stored. The key itself is never sent back to the window.
     pub has_access: bool,
     pub state: relay_client::State,
-    /// The "Away from home Wi-Fi" block is shown in Settings. It stays hidden until a relay is ready to use, except for
-    /// testers who start Coucou with `COUCOU_RELAY_SETTINGS=1`, and for a relay that is already turned on.
+    /// The "Away from home Wi-Fi" block is shown in Settings (always, since Coucou for Android 0.7.0).
     pub shown: bool,
-}
-
-/// Testers start Coucou with `COUCOU_RELAY_SETTINGS=1` to see the relay settings (docs/RELAY_DEPLOY.md).
-fn relay_settings_for_testers() -> bool {
-    std::env::var("COUCOU_RELAY_SETTINGS").map(|v| v == "1").unwrap_or(false)
 }
 
 fn relay_status_of(link: &PhoneLink, shared: &Shared) -> RelayStatus {
@@ -503,7 +517,7 @@ fn relay_status_of(link: &PhoneLink, shared: &Shared) -> RelayStatus {
         url: s.phone_relay_url.clone(),
         has_access: relay_client::access_key(&*link.store).is_some(),
         state: link.relay.lock().unwrap().as_ref().map_or(relay_client::State::Off, |h| h.state()),
-        shown: relay_settings_for_testers() || s.phone_relay,
+        shown: true,
     }
 }
 
@@ -807,6 +821,43 @@ pub fn phone_launch_set_enabled(
     log::line(format!("phone link: starting sessions from the phone {}", if enabled { "on" } else { "off" }));
     let _ = app.emit("settings-changed", updated);
     Ok(LaunchStatus { enabled })
+}
+
+// ── Searching the Memory from the phone: the switch (Settings → Phone) ──
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PhoneMemoryStatus {
+    pub enabled: bool,
+}
+
+#[tauri::command]
+pub fn phone_memory_status(shared: State<Shared>) -> PhoneMemoryStatus {
+    PhoneMemoryStatus { enabled: shared.settings.lock().unwrap().phone_memory }
+}
+
+/// "Let my phone search my memory". Off by default. Read only: titles and short snippets only.
+#[tauri::command]
+pub fn phone_memory_set_enabled(
+    app: AppHandle,
+    window: WebviewWindow,
+    link: State<PhoneLink>,
+    shared: State<Shared>,
+    enabled: bool,
+) -> Result<PhoneMemoryStatus, String> {
+    only_settings(&window)?;
+    let updated = {
+        let mut current = shared.settings.lock().unwrap();
+        current.phone_memory = enabled;
+        if let Err(err) = settings::save(&current) {
+            log::line(format!("could not save settings: {err}"));
+        }
+        current.clone()
+    };
+    link.hub.kick_all("closed", "memory setting changed");
+    log::line(format!("phone link: memory search from the phone {}", if enabled { "on" } else { "off" }));
+    let _ = app.emit("settings-changed", updated);
+    Ok(PhoneMemoryStatus { enabled })
 }
 
 /// The island's projects (the folders its sessions ran in), for phones that have `launch`. The phone is told their folder

@@ -23,8 +23,9 @@ interface LocalState {
   loading: boolean;
 }
 
-// In-memory cache for decoded image data URLs
+// In-memory caches for full preview images and compact sidebar thumbnails
 const imageCache = new Map<string, ImageDataResult>();
+const thumbCache = new Map<string, string>();
 
 function relTime(ms: number): string {
   const diff = Math.max(0, Date.now() - ms);
@@ -484,23 +485,30 @@ export function buildClipboard(actions: ViewActions): ViewHost {
     let iconEl: HTMLElement;
     if (item.kind === "image") {
       iconEl = h("div", { class: "cb-card-thumb-wrap" });
-      const cached = imageCache.get(item.id);
-      if (cached) {
-        const miniImg = h("img", {
-          class: "cb-card-thumb-img",
-          src: cached.dataUrl,
-          alt: "Thumbnail",
-        });
-        iconEl.append(miniImg);
+      const cachedThumb = thumbCache.get(item.id) ?? imageCache.get(item.id)?.dataUrl;
+      if (cachedThumb) {
+        iconEl.append(h("img", { class: "cb-card-thumb-img", src: cachedThumb, alt: "Thumbnail" }));
       } else {
         iconEl.append(svg(ICONS.eye, 12));
-        void Bridge.clipboardGetImageData(item.id).then((res) => {
-          if (res) {
-            imageCache.set(item.id, res);
-            iconEl.innerHTML = "";
-            iconEl.append(h("img", { class: "cb-card-thumb-img", src: res.dataUrl, alt: "Thumbnail" }));
-          }
-        });
+        const itemId = item.id;
+        void Bridge.clipboardGetImageThumbnail(itemId)
+          .catch(() => null)
+          .then(async (thumbUrl) => {
+            if (thumbUrl) {
+              thumbCache.set(itemId, thumbUrl);
+              if (!iconEl.isConnected) return;
+              iconEl.innerHTML = "";
+              iconEl.append(h("img", { class: "cb-card-thumb-img", src: thumbUrl, alt: "Thumbnail" }));
+              return;
+            }
+            const res = await Bridge.clipboardGetImageData(itemId).catch(() => null);
+            if (res) {
+              imageCache.set(itemId, res);
+              if (!iconEl.isConnected) return;
+              iconEl.innerHTML = "";
+              iconEl.append(h("img", { class: "cb-card-thumb-img", src: res.dataUrl, alt: "Thumbnail" }));
+            }
+          });
       }
     } else if (item.kind === "link") {
       iconEl = h("div", { class: "cb-card-icon-pill link" }, svg(ICONS.arrowUpRight, 12));
@@ -594,10 +602,15 @@ export function buildClipboard(actions: ViewActions): ViewHost {
         );
         imgContainer.append(skeleton);
 
-        void Bridge.clipboardGetImageData(item.id)
+        const itemId = item.id;
+        void Bridge.clipboardGetImageData(itemId)
           .then((res) => {
             if (res) {
-              imageCache.set(item.id, res);
+              imageCache.set(itemId, res);
+            }
+            // Ignore stale response if user switched to another item while loading.
+            if (renderedPreviewId !== itemId || !imgContainer.isConnected) return;
+            if (res) {
               imgContainer.innerHTML = "";
               renderDecodedImage(imgContainer, item, res);
               renderPreviewFooter(item, res);
@@ -606,6 +619,7 @@ export function buildClipboard(actions: ViewActions): ViewHost {
             }
           })
           .catch(() => {
+            if (renderedPreviewId !== itemId || !imgContainer.isConnected) return;
             renderImageError(imgContainer, item);
           });
       }
@@ -808,6 +822,13 @@ export function buildClipboard(actions: ViewActions): ViewHost {
       ]);
       state.items = history?.items ?? [];
       state.monitoring = monitoring ?? true;
+      const aliveIds = new Set(state.items.map((i) => i.id));
+      for (const k of [...imageCache.keys()]) {
+        if (!aliveIds.has(k)) imageCache.delete(k);
+      }
+      for (const k of [...thumbCache.keys()]) {
+        if (!aliveIds.has(k)) thumbCache.delete(k);
+      }
       if (state.selectedId && !state.items.find((i) => i.id === state.selectedId)) {
         state.selectedId = state.items[0]?.id ?? null;
       }

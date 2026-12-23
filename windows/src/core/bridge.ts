@@ -629,6 +629,7 @@ export const Bridge = {
   clipboardSetMonitoring: (enabled: boolean) => call<void>("clipboard_set_monitoring", { enabled }),
   clipboardIsMonitoring: () => call<boolean>("clipboard_is_monitoring"),
   clipboardGetImageData: (id: string) => call<ImageDataResult | null>("clipboard_get_image_data", { id }),
+  clipboardGetImageThumbnail: (id: string) => call<string | null>("clipboard_get_image_thumbnail", { id }),
 
   // ── File Shelf (Desk) ──────────────────────────────────────────────────────
   fileshelfPickFiles: () => call<string[]>("fileshelf_pick_files"),

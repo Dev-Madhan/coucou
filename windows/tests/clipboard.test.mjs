@@ -379,3 +379,45 @@ describe("Clipboard 2.0 Helpers", () => {
     assert.equal(isCodeSnippet("Short text"), false);
   });
 });
+
+describe("Image items, URL distinction, cache eviction and preview race guard", () => {
+  it("classifies image URLs as links, not image items", () => {
+    const res = classifyText("https://example.com/photo.png");
+    assert.equal(res.kind, "link");
+    assert.equal(res.preview, "example.com");
+  });
+
+  it("evicts deleted ids from image and thumbnail caches", () => {
+    const imageCache = new Map([["a", { dataUrl: "data:image/png;base64,a" }], ["b", { dataUrl: "data:image/png;base64,b" }]]);
+    const thumbCache = new Map([["a", "data:image/png;base64,ta"], ["b", "data:image/png;base64,tb"]]);
+    const aliveIds = new Set(["b"]);
+    for (const k of [...imageCache.keys()]) if (!aliveIds.has(k)) imageCache.delete(k);
+    for (const k of [...thumbCache.keys()]) if (!aliveIds.has(k)) thumbCache.delete(k);
+    assert.equal(imageCache.has("a"), false);
+    assert.equal(imageCache.has("b"), true);
+    assert.equal(thumbCache.has("a"), false);
+    assert.equal(thumbCache.has("b"), true);
+  });
+
+  it("ignores stale async image preview responses after selection changes", () => {
+    let renderedPreviewId = "img-2";
+    const applied = [];
+    const apply = (itemId, dataUrl) => {
+      if (renderedPreviewId !== itemId) return;
+      applied.push(dataUrl);
+    };
+    apply("img-1", "stale-1");
+    apply("img-2", "fresh-2");
+    assert.deepEqual(applied, ["fresh-2"]);
+  });
+
+  it("filters image items by category and dimension preview", () => {
+    const items = [
+      item({ kind: "image", content: "C:\\img\\abc.png", preview: "Image 1920×1080", imageWidth: 1920, imageHeight: 1080 }),
+      item({ kind: "link", content: "https://example.com/pic.png", preview: "example.com" }),
+    ];
+    assert.equal(filterItems(items, "image", "").length, 1);
+    assert.equal(filterItems(items, "image", "1920").length, 1);
+    assert.equal(filterItems(items, "image", "example").length, 0);
+  });
+});

@@ -1571,6 +1571,7 @@ pub fn run() {
             clipboard::clipboard_set_monitoring,
             clipboard::clipboard_is_monitoring,
             clipboard::clipboard_get_image_data,
+            clipboard::clipboard_get_image_thumbnail,
             log_client_error,
         ])
         .setup(move |app| {

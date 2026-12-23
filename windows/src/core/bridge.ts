@@ -151,6 +151,24 @@ export interface FileShelfItemInfo {
   extension: string;
 }
 
+export interface DragOutOutcome {
+  status: "copied" | "cancelled" | "no_target" | "error";
+  effect: number;
+  count: number;
+  missing: string[];
+  message?: string | null;
+}
+
+let fileShelfDraggingOut = false;
+
+export function setFileShelfDraggingOut(active: boolean) {
+  fileShelfDraggingOut = active;
+}
+
+export function isFileShelfDraggingOut(): boolean {
+  return fileShelfDraggingOut;
+}
+
 export interface ClipboardItem {
   id: string;
   kind: "text" | "image" | "link";
@@ -636,6 +654,7 @@ export const Bridge = {
   fileshelfOpenFile: (path: string) => call<void>("fileshelf_open_file", { path }),
   fileshelfRevealFile: (path: string) => call<void>("fileshelf_reveal_file", { path }),
   fileshelfGetFileInfo: (paths: string[]) => call<FileShelfItemInfo[]>("fileshelf_get_file_info", { paths }),
+  fileshelfStartDrag: (paths: string[]) => call<DragOutOutcome>("fileshelf_start_drag", { paths }),
 
   // ── Chat, files, secrets ──────────────────────────────────────────────────
   /** One chat turn. The API key and any file bytes never leave Rust. */
@@ -1009,7 +1028,7 @@ export async function onDragDrop(handler: (e: DragDropPayload) => void) {
       handler(event.payload as DragDropPayload);
     });
   }
-  const hasFiles = (e: DragEvent) => e.dataTransfer?.types.includes("Files") ?? false;
+  const hasFiles = (e: DragEvent) => !fileShelfDraggingOut && (e.dataTransfer?.types.includes("Files") ?? false);
   // dragenter/dragleave fire for every element crossed; only the outermost pair counts.
   let depth = 0;
 
@@ -1031,6 +1050,11 @@ export async function onDragDrop(handler: (e: DragDropPayload) => void) {
     if (depth === 0) handler({ type: "leave" });
   };
   const onDrop = (e: DragEvent) => {
+    if (fileShelfDraggingOut) {
+      e.preventDefault();
+      depth = 0;
+      return;
+    }
     e.preventDefault();
     depth = 0;
     const files = e.dataTransfer?.files;

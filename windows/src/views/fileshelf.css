@@ -684,6 +684,17 @@
   background: rgba(255, 255, 255, 0.11);
 }
 
+.fileshelf-file-card.dragging {
+  opacity: 0.58;
+  transform: scale(0.97);
+  border-color: var(--hub-accent, #fb923c);
+  cursor: grabbing;
+}
+
+.fileshelf-file-card {
+  -webkit-user-drag: none;
+}
+
 .fileshelf-file-card.selected {
   border-color: var(--hub-accent, #fb923c);
   background: rgba(251, 146, 60, 0.12);

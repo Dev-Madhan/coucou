@@ -646,14 +646,18 @@ pub fn spawn_cursor_poll(app: AppHandle, gate: Arc<PollGate>) {
                 // Keep file-drop friendly in a generous halo immediately around the
                 // visible island without ever making empty 720x320 transparent space
                 // intercept normal drags (Chrome tabs, text selection, window drags).
+                // Skip halo and unblock calls while dragging out from File Shelf so
+                // the invisible panel never blocks drop targets underneath the notch.
+                let dragging_out = crate::fileshelf::is_dragging_out();
                 let down = left_button_down();
-                if down && !was_down {
+                if down && !was_down && !dragging_out {
                     let handle = app.clone();
                     let _ = app.run_on_main_thread(move || platform::unblock_webview_drops(&handle));
                 }
                 was_down = down;
 
-                let drop_hit = down
+                let drop_hit = !dragging_out
+                    && down
                     && r.w > 0.0
                     && x >= r.x - 32.0
                     && x <= r.x + r.w + 32.0

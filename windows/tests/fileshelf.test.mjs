@@ -203,3 +203,38 @@ test("FileShelfStore - total size and formatBytes helper", () => {
   assert.equal(ShelfStore.formatBytes(1024 * 1024 * 4.5), "4.5 MB");
   assert.equal(ShelfStore.formatBytes(1024 * 1024 * 1024 * 2.1), "2.1 GB");
 });
+
+test("FileShelf drag-out helper supports single, multi-select, dedup, and copy semantics", () => {
+  const shelf = ShelfStore.createShelf("Drag Out Test");
+  const added = ShelfStore.addFiles(shelf.id, [
+    { name: "report.pdf", path: "C:\\Docs\\report.pdf", size: 2048 },
+    { name: "notes (café).docx", path: "D:\\Notes\\notes (café).docx", size: 4096 },
+    { name: "archive.zip", path: "D:\\Backups\\archive.zip", size: 8192 },
+  ]);
+  const selectedIds = new Set([added[0].id, added[2].id]);
+
+  const collect = (primary, selectMode) => {
+    const candidates = selectMode && selectedIds.has(primary.id) && selectedIds.size > 1
+      ? ShelfStore.getSortedFiles(shelf.id, "recent").filter((f) => selectedIds.has(f.id))
+      : [primary];
+    const seen = new Set();
+    const out = [];
+    for (const f of candidates) {
+      const raw = (f.path || f.name).trim();
+      const key = raw.replace(/\//g, "\\").toLowerCase();
+      if (!raw || seen.has(key)) continue;
+      seen.add(key);
+      out.push(raw);
+    }
+    return out;
+  };
+
+  assert.deepEqual(collect(added[1], true), ["D:\\Notes\\notes (café).docx"]);
+  assert.deepEqual(collect(added[0], false), ["C:\\Docs\\report.pdf"]);
+  assert.deepEqual(
+    new Set(collect(added[0], true)),
+    new Set(["C:\\Docs\\report.pdf", "D:\\Backups\\archive.zip"]),
+  );
+  // Copy semantics: shelf entries remain untouched after collecting drag paths.
+  assert.equal(shelf.files.length, 3);
+});

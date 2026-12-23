@@ -8,7 +8,7 @@ import { Sound } from "../core/sound";
 import { t } from "../i18n/i18n";
 import type { ViewActions, ViewHost } from "./views";
 import { dropdown } from "./dropdown";
-import { Bridge, type FileShelfItemInfo } from "../core/bridge";
+import { Bridge, setFileShelfDraggingOut, type FileShelfItemInfo } from "../core/bridge";
 
 function tr(template: string, vars?: Record<string, string | number>): string {
   if (!vars) return template;
@@ -22,7 +22,166 @@ export function buildFileShelf(_actions: ViewActions): ViewHost {
   let isCreatingShelf = false;
   let renamingShelfId: string | null = null;
   let renamingFileId: string | null = null;
-    let feedbackTimer: ReturnType<typeof setTimeout> | null = null;
+  let feedbackTimer: ReturnType<typeof setTimeout> | null = null;
+  let dragStartInFlight = false;
+  let activeDragCard: HTMLElement | null = null;
+  let pendingDrag: {
+    pointerId: number;
+    startX: number;
+    startY: number;
+    file: ParkedFile;
+    card: HTMLElement;
+    started: boolean;
+  } | null = null;
+
+  const DRAG_THRESHOLD_PX = 5;
+  const usesWebView2Bridge =
+    typeof window !== "undefined" &&
+    Boolean((window as unknown as { chrome?: { webview?: unknown } }).chrome?.webview);
+
+  function collectDragPaths(primary: ParkedFile): string[] {
+    if (isSelectMode && selectedFileIds.has(primary.id) && selectedFileIds.size > 1) {
+      const selected = ShelfStore.getSortedFiles(ShelfStore.getActiveShelfId(), currentSort)
+        .filter((f) => selectedFileIds.has(f.id))
+        .map((f) => f.path || f.name);
+      if (selected.length > 0) return selected;
+    }
+    return [primary.path || primary.name];
+  }
+
+  function clearPendingDrag() {
+    if (activeDragCard) {
+      activeDragCard.classList.remove("dragging");
+      activeDragCard = null;
+    }
+    pendingDrag = null;
+  }
+
+  async function ingestPaths(paths: string[]) {
+    if (paths.length === 0) return;
+    const activeShelf = ShelfStore.getActiveShelf();
+    try {
+      const infos = await Bridge.fileshelfGetFileInfo(paths);
+      const raw = (infos && infos.length > 0)
+        ? infos.map((info: FileShelfItemInfo) => ({
+            name: info.name,
+            path: info.path,
+            size: info.size,
+            type: info.extension ? `file/${info.extension}` : "application/octet-stream",
+          }))
+        : paths.map((p) => ({
+            name: p.split(/[\\/]/).pop() || p,
+            path: p,
+          }));
+      const res = ShelfStore.addFilesWithResult(activeShelf.id, raw);
+      if (res.added.length > 0) {
+        Sound.resume();
+        Sound.play("pop");
+      }
+      if (res.duplicates.length > 0) {
+        showFeedback(tr("{count} duplicate(s) skipped", { count: res.duplicates.length }));
+      } else if (res.added.length > 0) {
+        showFeedback(tr("{count} file(s) added", { count: res.added.length }));
+      }
+      render();
+    } catch (err) {
+      console.warn("[fileshelf] ingest paths failed", err);
+    }
+  }
+
+  async function beginNativeDrag(paths: string[], card: HTMLElement) {
+    if (dragStartInFlight) return;
+    const dragPaths = paths.filter((p) => p.trim().length > 0);
+    if (dragPaths.length === 0) return;
+
+    dragStartInFlight = true;
+    activeDragCard = card;
+    card.classList.add("dragging");
+    setFileShelfDraggingOut(true);
+
+    try {
+      const outcome = await Bridge.fileshelfStartDrag(dragPaths);
+      if (!outcome) {
+        showFeedback(tr("Native file drag unavailable in browser preview"));
+        return;
+      }
+      if (outcome.missing && outcome.missing.length > 0) {
+        const shelfId = ShelfStore.getActiveShelfId();
+        const missingSet = new Set(outcome.missing.map((m) => m.toLowerCase()));
+        for (const sf of ShelfStore.getActiveShelf().files) {
+          if (missingSet.has((sf.path || sf.name).toLowerCase())) {
+            ShelfStore.updateFile(shelfId, sf.id, { missing: true });
+          }
+        }
+        render();
+      }
+      if (outcome.status === "copied") {
+        Sound.resume();
+        Sound.play("blip");
+        if (outcome.missing.length > 0) {
+          showFeedback(tr("{count} file(s) dragged ({missing} missing)", {
+            count: outcome.count,
+            missing: outcome.missing.length,
+          }));
+        } else if (outcome.count > 1) {
+          showFeedback(tr("Copied {count} files", { count: outcome.count }));
+        }
+      } else if (outcome.status === "error") {
+        showFeedback(outcome.message || tr("Could not drag file"));
+      } else if (outcome.status === "no_target") {
+        // Dropped onto an area that doesn't accept file drops — leave shelf untouched.
+        showFeedback(tr("Target does not accept dropped files"));
+      }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      if (/could not be found|not found|access/i.test(msg)) {
+        const shelfId = ShelfStore.getActiveShelfId();
+        const missingSet = new Set(dragPaths.map((p) => p.toLowerCase()));
+        for (const sf of ShelfStore.getActiveShelf().files) {
+          if (missingSet.has((sf.path || sf.name).toLowerCase())) {
+            ShelfStore.updateFile(shelfId, sf.id, { missing: true });
+          }
+        }
+        render();
+        showFeedback(tr("File not found on disk"));
+      } else {
+        showFeedback(msg || tr("Could not drag file"));
+      }
+    } finally {
+      setFileShelfDraggingOut(false);
+      dragStartInFlight = false;
+      clearPendingDrag();
+    }
+  }
+
+  window.addEventListener("pointermove", (e) => {
+    const pd = pendingDrag;
+    if (!pd || pd.started || e.pointerId !== pd.pointerId) return;
+    if ((e.buttons & 1) === 0) {
+      clearPendingDrag();
+      return;
+    }
+    const dist = Math.hypot(e.clientX - pd.startX, e.clientY - pd.startY);
+    if (dist >= DRAG_THRESHOLD_PX) {
+      pd.started = true;
+      const paths = collectDragPaths(pd.file);
+      const card = pd.card;
+      pendingDrag = null;
+      void beginNativeDrag(paths, card);
+    }
+  });
+
+  window.addEventListener("pointerup", () => {
+    if (pendingDrag && !pendingDrag.started) {
+      clearPendingDrag();
+    }
+  });
+
+  window.addEventListener("pointercancel", () => {
+    if (pendingDrag && !pendingDrag.started) {
+      clearPendingDrag();
+    }
+  });
 
   // ── Elements ──
   const shelfListEl = h("div", { class: "fileshelf-list" });
@@ -391,6 +550,7 @@ export function buildFileShelf(_actions: ViewActions): ViewHost {
 
   // ── Drag & Drop & Paste Listeners on entire view ──
   cardEl.addEventListener("dragover", (e) => {
+    if (dragStartInFlight) return;
     e.preventDefault();
     cardEl.classList.add("over");
   });
@@ -404,6 +564,8 @@ export function buildFileShelf(_actions: ViewActions): ViewHost {
   cardEl.addEventListener("drop", (e) => {
     e.preventDefault();
     cardEl.classList.remove("over");
+    // In WebView2, bridge.ts + webview_drop.rs resolves real OS paths and calls onFileDrop().
+    if (usesWebView2Bridge || dragStartInFlight) return;
     if (e.dataTransfer?.files && e.dataTransfer.files.length > 0) {
       void ingestFiles(Array.from(e.dataTransfer.files));
     }
@@ -707,6 +869,7 @@ export function buildFileShelf(_actions: ViewActions): ViewHost {
       );
 
       dropzone.addEventListener("dragover", (e) => {
+        if (dragStartInFlight) return;
         e.preventDefault();
         dropzone.classList.add("over");
       });
@@ -714,6 +877,7 @@ export function buildFileShelf(_actions: ViewActions): ViewHost {
       dropzone.addEventListener("drop", (e) => {
         e.preventDefault();
         dropzone.classList.remove("over");
+        if (usesWebView2Bridge || dragStartInFlight) return;
         if (e.dataTransfer?.files && e.dataTransfer.files.length > 0) {
           void ingestFiles(Array.from(e.dataTransfer.files));
         }
@@ -730,15 +894,27 @@ export function buildFileShelf(_actions: ViewActions): ViewHost {
 
         const card = h("div", {
           class: `fileshelf-file-card ${isSelected ? "selected" : ""} ${f.missing ? "missing" : ""}`,
-          draggable: "true",
+          draggable: "false",
           title: f.path || f.name,
         });
 
-        // Native drag out support
+        // Prevent HTML5 drag from stealing focus/mouse so native OLE DoDragDrop handles external apps.
         card.addEventListener("dragstart", (e) => {
-          if (e.dataTransfer) {
-            e.dataTransfer.setData("text/plain", f.path || f.name);
-          }
+          e.preventDefault();
+        });
+
+        card.addEventListener("pointerdown", (e) => {
+          if (e.button !== 0 || dragStartInFlight || renamingFileId === f.id) return;
+          const target = e.target as HTMLElement | null;
+          if (target?.closest("button, input")) return;
+          pendingDrag = {
+            pointerId: e.pointerId,
+            startX: e.clientX,
+            startY: e.clientY,
+            file: f,
+            card,
+            started: false,
+          };
         });
 
         // Context menu (right click)
@@ -959,6 +1135,15 @@ export function buildFileShelf(_actions: ViewActions): ViewHost {
     },
     focus() {
       render();
+    },
+    onDragOver(over: boolean) {
+      cardEl.classList.toggle("over", over);
+      contentEl.querySelector(".fileshelf-dropzone")?.classList.toggle("over", over);
+    },
+    onFileDrop(paths: string[]) {
+      cardEl.classList.remove("over");
+      contentEl.querySelector(".fileshelf-dropzone")?.classList.remove("over");
+      void ingestPaths(paths);
     },
   };
 }

@@ -1560,6 +1560,7 @@ pub fn run() {
             fileshelf::fileshelf_open_file,
             fileshelf::fileshelf_reveal_file,
             fileshelf::fileshelf_get_file_info,
+            fileshelf::fileshelf_start_drag,
             companion_ai::companion_ai_generate,
             companion_ai::companion_ai_cancel,
             companion_ai::companion_probe_health,

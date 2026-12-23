@@ -2,7 +2,7 @@
 // Mirrors IslandRootView.swift + IslandWindowController.swift.
 
 import { Tracked, Spring, clamp } from "../core/anim";
-import { Bridge, IS_TAURI, onDragDrop, onEvent, type DragDropPayload } from "../core/bridge";
+import { Bridge, IS_TAURI, isFileShelfDraggingOut, onDragDrop, onEvent, type DragDropPayload } from "../core/bridge";
 import {
   CLOSED_BALANCED_W,
   CLOSED_ISLAND_H,
@@ -1302,9 +1302,12 @@ export class Island {
       this.dragLeaveTimer = null;
     }
 
-    // When Vayli Drop is active, route file drag-and-drop directly to the coudrop view
-    if (State.view === "coudrop") {
-      const activeHost = this.views.get("coudrop");
+    // Ignore self-originated native drags coming out of File Shelf.
+    if (isFileShelfDraggingOut()) return;
+
+    // Route file drag-and-drop directly to Coudrop or File Shelf when active
+    if (State.view === "coudrop" || State.view === "fileshelf") {
+      const activeHost = this.views.get(State.view);
       if (e.type === "enter" || e.type === "over") {
         activeHost?.onDragOver?.(true);
         return;
@@ -2733,6 +2736,12 @@ export class Island {
       this.enterHoverFromPointer();
     }
     if (!inIsland && wasIn) {
+      // Keep the island open and steady while dragging files out of File Shelf.
+      if (isFileShelfDraggingOut()) {
+        this.wasInIsland = true;
+        this.ensureRunning();
+        return;
+      }
       if (envelopeExpanding && performance.now() - this.lastHoverEnterAt < 100) {
         this.wasInIsland = true;
         this.ensureRunning();
